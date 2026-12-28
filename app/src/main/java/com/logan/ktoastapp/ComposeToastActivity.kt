@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -15,22 +14,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.layout.fillMaxWidth
-import com.logan.ktoast.KToastScopeOptions
-import com.logan.ktoast.compose.KToastComposeScope
-import com.logan.ktoast.compose.KToastContent
-import com.logan.ktoast.compose.rememberKToastScope
-import com.logan.ktoast.config.KToastStyle
-import com.logan.ktoast.config.KToastType
-import com.logan.ktoast.runtime.KToastCallbacks
-import com.logan.ktoast.runtime.ToastHandle
+import com.logan.ktoast.*
+import com.logan.ktoast.compose.*
+import kotlin.time.Duration.Companion.seconds
 
 /** 页面控件直接复用 Demo 原生组件，提示内容与作用域仍由真实 Composition 拥有。 */
 class ComposeToastActivity : AppCompatActivity() {
-    lateinit var toastScope: KToastComposeScope
+    lateinit var toastScope: ComposeToastScope
         private set
     private var pageIsVisible by mutableStateOf(true)
     private var pageGeneration by mutableIntStateOf(0)
@@ -45,7 +38,7 @@ class ComposeToastActivity : AppCompatActivity() {
             R.string.demo_compose_content_title, R.string.demo_compose_content_description)
         content.addView(ComposeView(this).apply {
             id = android.view.View.generateViewId()
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            // 使用 ComposeView 默认策略，移出页面时立即释放组合及其提示作用域。
             setContent {
                 if (pageIsVisible) key(pageGeneration) { ToastPage() }
                 else AndroidView(
@@ -72,28 +65,28 @@ class ComposeToastActivity : AppCompatActivity() {
 
     @Composable
     private fun ToastPage() {
-        val scope = rememberKToastScope(KToastScopeOptions(avoidIme = true))
+        val scope = rememberToastScope()
         SideEffect { toastScope = scope }
         AndroidView(
             factory = { context ->
                 LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     DemoPage.addButton(this, R.string.demo_compose_custom, R.style.DemoButton_Primary) {
-                        report(scope.showContent("自定义 Compose 保存成功", Toast.LENGTH_LONG, callbacks = callbacks()) {
-                            KToastContent("自定义 Compose 内容", style = KToastStyle(KToastType.SUCCESS))
+                        report(scope.showContent(getString(R.string.demo_compose_custom), { duration = 4.seconds; avoidIme = true }) {
+                            ToastContent(toastSpec(R.string.demo_compose_custom) { type = ToastType.SUCCESS })
                         })
                     }
                     DemoPage.addButton(this, R.string.demo_compose_plain) {
-                        report(scope.show("Compose 保存成功", callbacks = callbacks()))
+                        report(scope.show(R.string.demo_compose_plain))
                     }
                     DemoPage.addButton(this, R.string.demo_compose_success) {
-                        report(scope.showStyled("保存成功", KToastStyle(KToastType.SUCCESS), callbacks = callbacks()))
+                        report(scope.success(R.string.demo_compose_success))
                     }
                     DemoPage.addButton(this, R.string.demo_compose_delayed) {
-                        report(scope.showDelayed("旧页面的延时请求", 3_000L, callbacks = callbacks()))
+                        report(scope.show(R.string.demo_compose_delayed) { delay = 3.seconds })
                     }
                     DemoPage.addButton(this, R.string.demo_compose_cancel, R.style.DemoButton_Danger) {
-                        scope.cancel()
+                        scope.cancelAll()
                         status.setText(R.string.demo_compose_status_canceled)
                     }
                 }
@@ -104,18 +97,18 @@ class ComposeToastActivity : AppCompatActivity() {
 
     fun setPageVisible(visible: Boolean) { pageIsVisible = visible }
 
-    private fun callbacks() = KToastCallbacks(
-        onShow = { report(it) },
-        onDismiss = { handle, _ -> report(handle) }
-    )
-
+    private var lastRequest = 0L
     private fun report(handle: ToastHandle) {
+        lastRequest = handle.id
         status.text = getString(R.string.demo_compose_status_result, handle.id, handle.state)
+        handle.onFinished {
+            if (lastRequest == handle.id) status.text = getString(R.string.demo_compose_status_result, handle.id, it.reason)
+        }
     }
 }
 
 @Preview
 @Composable
 private fun DefaultToastPreview() {
-    KToastContent("保存成功", style = KToastStyle(KToastType.SUCCESS))
+    ToastContent(toastSpec(R.string.demo_compose_success) { type = ToastType.SUCCESS })
 }

@@ -32,19 +32,18 @@ INSTRUMENTATION_STATUS_CODE: -4
 
 class DeviceMatrixTest(unittest.TestCase):
     def test_real_required_source_count_and_modern_subset(self):
-        additional = {name for name in required_tests(21)
-                      if 'KToastStyleTest#' in name or 'KToastComposeTest#' in name or 'DemoToastRegressionTest#' in name}
-        self.assertTrue(any('KToastStyleTest#' in name for name in additional))
-        self.assertTrue(any('KToastComposeTest#' in name for name in additional))
-        self.assertEqual(6, sum('DemoToastRegressionTest#' in name for name in additional))
-        self.assertEqual(40 + len(additional), len(required_tests(21)))
-        self.assertEqual(43 + len(additional), len(required_tests(30)))
-        self.assertIn(matrix.TEST_PACKAGE + 'KToastLifecycleTest#roundedContentBounceStaysInsideWindowForGlobalAndScopedRequests',
-                      required_tests(21))
-        self.assertIn(matrix.TEST_PACKAGE + 'KToastLifecycleTest#invalidAnimationCancelsOnceReportsErrorAndPromotesQueue',
-                      required_tests(21))
+        base = required_tests(21)
+        self.assertEqual(45, len(base))
+        self.assertEqual({matrix.TEST_PACKAGE + name for name in (
+            'KToastV2GlobalTest#realPlatformEmitsShownAndHiddenInForeground',
+            'KToastV2WindowTest#liveImeMovesExistingPanelAndKeepsEditorFocused',
+            'KToastPlatformTest#imeAvoidancePlacesEntireContentAboveVisibleKeyboard')}, required_tests(30) - base)
+        self.assertIn(matrix.TEST_PACKAGE + 'KToastV2ComposeTest#previewSupportsShapeDrawableFromBrand', base)
+        self.assertIn(matrix.TEST_PACKAGE + 'KToastV2WindowTest#lostExitCallbackAndReleaseFailureCannotEndTheNextSession', base)
         self.assertEqual(required_tests(30), required_tests(36))
-        self.assertFalse(any('cutout' in name.lower() for name in required_tests(36)))
+        self.assertIn(matrix.TEST_PACKAGE + 'KToastV2WindowTest#clampedPositionUsesSystemBarsAndCutout', base)
+        self.assertNotIn(matrix.TEST_PACKAGE + 'KToastWindowTest#cutoutFixtureKeepsEntireContentInsideSafeArea',
+                         required_tests(36))
 
     def test_success(self):
         self.assertTrue(instrumentation_result(PASS, {'sample.Test#required'})['success'])

@@ -5,7 +5,7 @@
     <string name="demo_hero_title">Modern Toast delivery for Android</string>
     <string name="demo_hero_subtitle">Automatic initialization, foreground custom rendering, background system fallback, and flexible styling for production apps.</string>
     <string name="demo_hero_badge_init">Auto init by default</string>
-    <string name="demo_hero_badge_android">Android 11+ ready</string>
+    <string name="demo_hero_badge_android">Android 5.0+</string>
     <string name="demo_hero_badge_custom">Custom foreground UI</string>
     <string name="demo_hero_badge_fallback">Automatic background fallback</string>
 
@@ -49,14 +49,14 @@
     <string name="demo_shape_toast">Square shape</string>
     <string name="demo_top_toast">Top placement</string>
     <string name="demo_center_toast">Center placement</string>
-    <string name="demo_offset_toast">Left offset</string>
+    <string name="demo_offset_toast">Vertical offset</string>
     <string name="demo_custom_factory_code">Code content</string>
     <string name="demo_custom_factory_xml">XML content</string>
 
     <string name="demo_card_behavior_title">Interaction behavior</string>
     <string name="demo_card_behavior_badge">BEHAVIOR</string>
-    <string name="demo_card_behavior_desc">Animation, tap-to-dismiss, queue control, duplicate suppression, and delayed delivery.</string>
-    <string name="demo_slow_animation">Slow animation</string>
+    <string name="demo_card_behavior_desc">Progress, tap to dismiss, queue, deduplication and delay.</string>
+    <string name="demo_slow_animation">Upload progress</string>
     <string name="demo_interactive_toast">Tap to dismiss</string>
     <string name="demo_thread_toast">Worker thread</string>
     <string name="demo_queue_mode">Queue mode</string>
@@ -75,7 +75,7 @@
 
     <string name="demo_card_wrapper_title">App integration</string>
     <string name="demo_card_wrapper_badge">INTEGRATION</string>
-    <string name="demo_card_wrapper_desc">Integration entry points for Java APIs and app-level semantic wrappers.</string>
+    <string name="demo_card_wrapper_desc">Java calls and built-in success, error and warning messages.</string>
     <string name="demo_java_usage">Java entry</string>
     <string name="demo_app_success">Success wrapper</string>
     <string name="demo_app_error">Error wrapper</string>
@@ -91,10 +91,10 @@
     <string name="demo_toast_color">Blue theme applied.</string>
     <string name="demo_toast_icon">Icon rendering applied.</string>
     <string name="demo_toast_shape">Square shape and larger padding applied.</string>
-    <string name="demo_toast_top">Shown at the top.</string>
+    <string name="demo_toast_top">Top of the safe area</string>
     <string name="demo_toast_center">Shown in the center.</string>
-    <string name="demo_toast_offset">Shown with an offset from the left side.</string>
-    <string name="demo_toast_slow_animation">Slower entry and exit animation applied.</string>
+    <string name="demo_toast_offset">Offset above the bottom edge</string>
+    <string name="demo_toast_slow_animation">Uploading…</string>
     <string name="demo_toast_interactive">Tap the toast to dismiss it.</string>
     <string name="demo_toast_thread">This toast was triggered from a worker thread.</string>
     <string name="demo_toast_ignore_duplicate">Repeated requests are suppressed within the active window.</string>
@@ -126,4 +126,5 @@
     <string name="demo_toast_permission_granted">Permission granted. The background path is now available.</string>
     <string name="demo_toast_permission_denied">Permission denied. The background path may be unavailable.</string>
     <string name="demo_lifecycle_entry">Page and request management</string>
+    <string name="demo_upload_done">Upload complete</string>
 </resources>

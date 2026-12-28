@@ -82,18 +82,19 @@ def artifacts(root=ROOT):
 def required_tests(api, root=ROOT):
     required = set()
     source = root / 'app/src/androidTest/java/com/logan/ktoastapp/app'
-    for name in ('MainActivityTest', 'DemoToastRegressionTest', 'KToastLifecycleTest', 'KToastScopeTest', 'KToastLifecycleOwnerTest', 'KToastRuntimePolicyDeviceTest', 'WindowFailureDiagnosticsTest', 'KToastStyleTest', 'KToastComposeTest'):
+    for name in ('MainActivityTest', 'DemoToastRegressionTest', 'KToastStyleTest', 'WindowFailureDiagnosticsTest',
+                 'KToastV2ScopeTest', 'KToastV2GlobalTest', 'KToastV2ViewTest', 'KToastV2WindowTest',
+                 'KToastV2LoadingTest', 'KToastV2ComposeTest'):
         text = (source / (name + '.kt')).read_text(encoding='utf-8')
-        methods = re.findall(r'@Test\b(?:(?!\bfun\b).)*\bfun\s+(\w+)', text, re.S)
+        methods = re.findall(r'@Test\b((?:(?!\bfun\b).)*)\bfun\s+(\w+)', text, re.S)
         if not methods:
             raise ValueError('未找到必需回归：' + name)
-        required.update(TEST_PACKAGE + name + '#' + method for method in methods)
+        for annotations, method in methods:
+            minimum = re.search(r'minSdkVersion\s*=\s*(\d+)', annotations)
+            if minimum is None or api >= int(minimum[1]):
+                required.add(TEST_PACKAGE + name + '#' + method)
     if api >= 30:
-        # 这三个场景不需要无障碍、缺口或自由窗口专用设置。
         required.add(TEST_PACKAGE + 'KToastPlatformTest#imeAvoidancePlacesEntireContentAboveVisibleKeyboard')
-        text = (source / 'KToastWindowTest.kt').read_text(encoding='utf-8')
-        methods = re.findall(r'@Test\b(?:(?!\bfun\b).)*\bfun\s+(\w+)', text, re.S)
-        required.update(TEST_PACKAGE + 'KToastWindowTest#' + method for method in methods if 'cutout' not in method.lower())
     return required
 
 

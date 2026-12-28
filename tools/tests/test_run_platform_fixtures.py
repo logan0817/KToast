@@ -18,7 +18,7 @@ class PlatformFixturesTest(unittest.TestCase):
         self.assertFalse(required_tests(35) & special)
 
     def exercise(self, *, serial='emulator-5554', qemu='1', skipped=None, failed=None,
-                 restore_failure=False, artifact_mismatch=False, restored_window=None):
+                 restore_failure=False, artifact_mismatch=False, restored_window=None, review=None):
         commands = []
         settings = {namespace + '/' + key: 'null' for namespace, key in fixtures.SETTINGS}
         overlay = False
@@ -81,8 +81,39 @@ class PlatformFixturesTest(unittest.TestCase):
                     fixtures.run_fixtures(serial)
                 except ValueError:
                     pass
+                if review:
+                    review(output)
             report = json.loads((output / 'fixtures/result.json').read_text())
         return report, commands, settings, overlay
+
+    def test_offline_review_rejects_previous_test_apk_even_when_report_passed(self):
+        def review(output):
+            fixtures.verify_report(35)
+            changed = {'tests': {'sha256': 'new'}}
+            (output / 'input.json').write_text(json.dumps({'commit': 'same', 'artifacts': changed}))
+            with patch.object(fixtures, 'artifacts', return_value=changed), self.assertRaisesRegex(ValueError, '摘要'):
+                fixtures.verify_report(35)
+        self.exercise(review=review)
+
+    def test_offline_review_detects_disk_changes_and_inconsistent_restoration(self):
+        def review(output):
+            with patch.object(fixtures, 'artifacts', return_value={'changed': {}}), self.assertRaisesRegex(ValueError, '摘要'):
+                fixtures.verify_report(35)
+            path = output / 'fixtures/result.json'
+            report = json.loads(path.read_text())
+            report['restoration']['adbUid'] = '0'
+            path.write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, '恢复'):
+                fixtures.verify_report(35)
+        self.exercise(review=review)
+
+    def test_offline_review_rejects_skipped_runner_despite_success_flag(self):
+        def review(output):
+            path = output / 'fixtures/compose-control-instrumentation.txt'
+            path.write_text(path.read_text().replace('STATUS_CODE: 0', 'STATUS_CODE: -3'))
+            with self.assertRaisesRegex(ValueError, 'compose-control'):
+                fixtures.verify_report(35)
+        self.exercise(review=review)
 
     def test_all_eight_stages_require_real_terminal_success_and_restore_original_values(self):
         report, commands, settings, overlay = self.exercise()

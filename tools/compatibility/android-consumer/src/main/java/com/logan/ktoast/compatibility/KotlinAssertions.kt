@@ -1,37 +1,40 @@
 package com.logan.ktoast.compatibility
 
-import com.logan.ktoast.KToast
-import com.logan.ktoast.KToastScope
-import com.logan.ktoast.config.KToastStyle
-import com.logan.ktoast.config.KToastConfig
-import com.logan.ktoast.config.KToastType
-import com.logan.ktoast.runtime.KToastBehavior
-import com.logan.ktoast.runtime.KToastDisplayMode
-import com.logan.ktoast.runtime.ToastHandle
+import android.os.SystemClock
+import com.logan.ktoast.*
+import kotlin.time.Duration.Companion.seconds
 
-fun verifyKotlinConsumer(scope: KToastScope) {
-    val accessible = KToastConfig().apply { accessibilityContainsControls = true }
-    check(accessible.snapshot().accessibilityContainsControls)
-    KToast.debugMode = true
-    check(KToast.debugMode)
-    KToast.debugMode = false
-    check(!KToast.debugMode)
-    val active = scope.show("Kotlin", localConfig = { animationDuration = 0L })
-    val queued = scope.show("queue", behavior = KToastBehavior(KToastDisplayMode.QUEUE))
-    check(active.state == ToastHandle.State.SHOWING)
-    check(queued.state == ToastHandle.State.PENDING)
-    check(active.cancel())
-    check(queued.state == ToastHandle.State.SHOWING)
-    val delayed = scope.showDelayed("delayed", 60_000L)
-    check(delayed.cancel() && delayed.isCanceled)
-    scope.cancel()
-    check(queued.isCanceled)
-    val style = KToastStyle(KToastType.WARNING)
-    val styled = scope.showStyled("styled Kotlin", style) {
-        check(icon != null && iconColor == textColor)
-        animationDuration = 0L
+// 在消费者工作线程等待主线程确认挂载，避免阻塞实际窗口回调。
+private fun await(handle: ToastHandle, state: ToastState) {
+    val deadline = SystemClock.uptimeMillis() + 10000
+    while (handle.state != state && !handle.isFinished && SystemClock.uptimeMillis() < deadline) {
+        SystemClock.sleep(16)
     }
-    check(styled.state == ToastHandle.State.SHOWING && styled.cancel())
-    val globalStyled = KToast.showStyled("global styled Kotlin", style) { animationDuration = 0L }
-    check(globalStyled.state == ToastHandle.State.SHOWING && globalStyled.cancel())
+    check(handle.state == state) { "Expected $state, got " + handle.state + " / " + handle.result?.reason }
+}
+
+fun finish(handle: ToastHandle): ToastEndReason {
+    await(handle, ToastState.FINISHED)
+    return checkNotNull(handle.result).reason
+}
+
+fun verifyWindow(handle: ToastHandle) {
+    await(handle, ToastState.SHOWING)
+    check(handle.cancel() && finish(handle) == ToastEndReason.CANCELED)
+    check(handle.result?.presentation == ToastPresentation.WINDOW)
+}
+
+fun verifyKotlinConsumer(scope: ToastScope) {
+    val first = scope.success("first") { duration = 3.seconds }
+    await(first, ToastState.SHOWING)
+    val next = scope.show("next") { delivery = Delivery.Queue }
+    check(next.state == ToastState.PENDING)
+    verifyWindow(first)
+    verifyWindow(next)
+    val delayed = scope.info("delayed") { delay = 60.seconds }
+    check(delayed.cancel() && finish(delayed) == ToastEndReason.CANCELED)
+    val upload = scope.loading("upload") { showAfter = 10.seconds }
+    upload.progress(75)
+    upload.success("uploaded")
+    verifyWindow(upload)
 }

@@ -11,7 +11,7 @@ from zipfile import ZipFile
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from check_public_api import ROOT, compare_api, inspect_api, public_api, synthetic_class
+from check_public_api import ROOT, compare_api, inspect_api, inspect_legacy_api, public_api, synthetic_class
 
 
 class PublicApiTest(unittest.TestCase):
@@ -63,9 +63,17 @@ class PublicApiTest(unittest.TestCase):
             for name, members in json.loads((ROOT / "docs/api" / filename).read_text())["classes"].items():
                 released.setdefault(name, []).extend(members)
         with patch("check_public_api.public_api", return_value=released):
-            self.assertEqual(released, inspect_api("javap", Path("unused"))["publicApi"])
+            self.assertEqual(released, inspect_legacy_api("javap", Path("unused"))["publicApi"])
             config = released["com.logan.ktoast.config.KToastConfig"]
             config[:] = [member for member in config if "getAccessibilityContainsControls" not in member["declaration"]]
+            with self.assertRaisesRegex(ValueError, "API 不匹配"):
+                inspect_legacy_api("javap", Path("unused"))
+
+    def test_20_rejects_missing_loading_handle(self):
+        classes = json.loads((ROOT / "docs/api/ktoast-2.0.0.json").read_text())["classes"]
+        with patch("check_public_api.public_api", return_value=classes):
+            self.assertEqual(classes, inspect_api("javap", Path("unused"))["publicApi"])
+            del classes["com.logan.ktoast.LoadingHandle"]
             with self.assertRaisesRegex(ValueError, "API 不匹配"):
                 inspect_api("javap", Path("unused"))
 

@@ -1,0 +1,187 @@
+{
+  "artifact": "ktoast-compose",
+  "classes": {
+    "com.logan.ktoast.compose.ComposeToastScope": [
+      {
+        "declaration": "public boolean isClosed();",
+        "descriptor": "()Z"
+      },
+      {
+        "declaration": "public com.logan.ktoast.LoadingHandle loading(com.logan.ktoast.LoadingSpec);",
+        "descriptor": "(Lcom/logan/ktoast/LoadingSpec;)Lcom/logan/ktoast/LoadingHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.LoadingHandle loading(int);",
+        "descriptor": "(I)Lcom/logan/ktoast/LoadingHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.LoadingHandle loading(int, kotlin.jvm.functions.Function1<? super com.logan.ktoast.LoadingOptions, kotlin.Unit>);",
+        "descriptor": "(ILkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/LoadingHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.LoadingHandle loading(java.lang.String);",
+        "descriptor": "(Ljava/lang/String;)Lcom/logan/ktoast/LoadingHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.LoadingHandle loading(java.lang.String, kotlin.jvm.functions.Function1<? super com.logan.ktoast.LoadingOptions, kotlin.Unit>);",
+        "descriptor": "(Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/LoadingHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle error(int);",
+        "descriptor": "(I)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle error(int, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ToastOptions, kotlin.Unit>);",
+        "descriptor": "(ILkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle error(java.lang.String);",
+        "descriptor": "(Ljava/lang/String;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle error(java.lang.String, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ToastOptions, kotlin.Unit>);",
+        "descriptor": "(Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle info(int);",
+        "descriptor": "(I)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle info(int, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ToastOptions, kotlin.Unit>);",
+        "descriptor": "(ILkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle info(java.lang.String);",
+        "descriptor": "(Ljava/lang/String;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle info(java.lang.String, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ToastOptions, kotlin.Unit>);",
+        "descriptor": "(Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle show(int);",
+        "descriptor": "(I)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle show(int, com.logan.ktoast.ToastPreset);",
+        "descriptor": "(ILcom/logan/ktoast/ToastPreset;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle show(int, com.logan.ktoast.ToastPreset, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ShowOptions, kotlin.Unit>);",
+        "descriptor": "(ILcom/logan/ktoast/ToastPreset;Lkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle show(int, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ShowOptions, kotlin.Unit>);",
+        "descriptor": "(ILkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle show(java.lang.String);",
+        "descriptor": "(Ljava/lang/String;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle show(java.lang.String, com.logan.ktoast.ToastPreset);",
+        "descriptor": "(Ljava/lang/String;Lcom/logan/ktoast/ToastPreset;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle show(java.lang.String, com.logan.ktoast.ToastPreset, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ShowOptions, kotlin.Unit>);",
+        "descriptor": "(Ljava/lang/String;Lcom/logan/ktoast/ToastPreset;Lkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle show(java.lang.String, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ShowOptions, kotlin.Unit>);",
+        "descriptor": "(Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle showView(java.lang.String, com.logan.ktoast.ToastViewFactory);",
+        "descriptor": "(Ljava/lang/String;Lcom/logan/ktoast/ToastViewFactory;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle showView(java.lang.String, com.logan.ktoast.ToastViewOptions, com.logan.ktoast.ToastViewFactory);",
+        "descriptor": "(Ljava/lang/String;Lcom/logan/ktoast/ToastViewOptions;Lcom/logan/ktoast/ToastViewFactory;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle showView(java.lang.String, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ToastViewOptions, kotlin.Unit>, com.logan.ktoast.ToastViewFactory);",
+        "descriptor": "(Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lcom/logan/ktoast/ToastViewFactory;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle submit(com.logan.ktoast.ToastSpec);",
+        "descriptor": "(Lcom/logan/ktoast/ToastSpec;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle success(int);",
+        "descriptor": "(I)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle success(int, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ToastOptions, kotlin.Unit>);",
+        "descriptor": "(ILkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle success(java.lang.String);",
+        "descriptor": "(Ljava/lang/String;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle success(java.lang.String, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ToastOptions, kotlin.Unit>);",
+        "descriptor": "(Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle warning(int);",
+        "descriptor": "(I)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle warning(int, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ToastOptions, kotlin.Unit>);",
+        "descriptor": "(ILkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle warning(java.lang.String);",
+        "descriptor": "(Ljava/lang/String;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.ToastHandle warning(java.lang.String, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ToastOptions, kotlin.Unit>);",
+        "descriptor": "(Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public com.logan.ktoast.compose.ComposeToastScope(com.logan.ktoast.compose.PageBinding);",
+        "descriptor": "(Lcom/logan/ktoast/compose/PageBinding;)V"
+      },
+      {
+        "declaration": "public final class com.logan.ktoast.compose.ComposeToastScope implements com.logan.ktoast.ToastScope {"
+      },
+      {
+        "declaration": "public final com.logan.ktoast.ToastHandle showContent(java.lang.String, kotlin.jvm.functions.Function1<? super com.logan.ktoast.ToastViewOptions, kotlin.Unit>, kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer, ? super java.lang.Integer, kotlin.Unit>);",
+        "descriptor": "(Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public static com.logan.ktoast.ToastHandle showContent$default(com.logan.ktoast.compose.ComposeToastScope, java.lang.String, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function2, int, java.lang.Object);",
+        "descriptor": "(Lcom/logan/ktoast/compose/ComposeToastScope;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lcom/logan/ktoast/ToastHandle;"
+      },
+      {
+        "declaration": "public static final int $stable;",
+        "descriptor": "I"
+      },
+      {
+        "declaration": "public void cancelAll();",
+        "descriptor": "()V"
+      },
+      {
+        "declaration": "public void cancelGroup(java.lang.String);",
+        "descriptor": "(Ljava/lang/String;)V"
+      },
+      {
+        "declaration": "public void close();",
+        "descriptor": "()V"
+      }
+    ],
+    "com.logan.ktoast.compose.ComposeToastScopeKt": [
+      {
+        "declaration": "public final class com.logan.ktoast.compose.ComposeToastScopeKt {"
+      },
+      {
+        "declaration": "public static final com.logan.ktoast.compose.ComposeToastScope rememberToastScope(com.logan.ktoast.ToastTheme, androidx.compose.runtime.Composer, int, int);",
+        "descriptor": "(Lcom/logan/ktoast/ToastTheme;Landroidx/compose/runtime/Composer;II)Lcom/logan/ktoast/compose/ComposeToastScope;"
+      },
+      {
+        "declaration": "public static final void ToastContent(com.logan.ktoast.ToastSpec, androidx.compose.ui.Modifier, com.logan.ktoast.ToastTheme, androidx.compose.runtime.Composer, int, int);",
+        "descriptor": "(Lcom/logan/ktoast/ToastSpec;Landroidx/compose/ui/Modifier;Lcom/logan/ktoast/ToastTheme;Landroidx/compose/runtime/Composer;II)V"
+      }
+    ]
+  }
+}

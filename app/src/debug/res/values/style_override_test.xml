@@ -21,9 +21,6 @@
         <item name="kToastMinHeight">79dp</item>
         <item name="kToastBorderColor">#070809</item>
         <item name="kToastBorderWidth">80dp</item>
-        <item name="kToastGravity">top|end</item>
-        <item name="kToastXOffset">81dp</item>
-        <item name="kToastYOffset">82dp</item>
     </style>
     <style name="KToastOverrideTestEmpty" parent="" />
     <style name="KToastOverrideTestPartial" parent="">

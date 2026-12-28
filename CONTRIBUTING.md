@@ -11,7 +11,7 @@
 | `library-compose/` | 可选 Composition 作用域和 Composable 内容 |
 | `app/` | Demo 与 Android 设备回归 |
 | `tools/` | API、候选、发布、消费者和设备证据校验 |
-| `tools/compatibility/` | 独立消费者与冻结字节码样例 |
+| `tools/compatibility/` | 独立 Android 消费者与 Java、Kotlin 调用样例 |
 | `gradle/` | 发布、签名与验收 Gradle 脚本 |
 | `docs/` | 使用、维护、设计和逐版本证据 |
 
@@ -30,8 +30,10 @@ Gradle 内部模块名与公开坐标不同：`library-android` 发布为 `ktoas
 
 ## 构建本地候选与消费者
 
+三库默认版本为 `2.0.0`。候选仓库仅接受 SNAPSHOT，运行以下命令时请保留 `-PVERSION` 覆盖参数。
+
 ```bash
-./gradlew verifyReleaseCandidate :app:assembleDebug :app:assembleDebugAndroidTest -PVERSION=1.3.1-SNAPSHOT --console=plain
+./gradlew verifyReleaseCandidate :app:assembleDebug :app:assembleDebugAndroidTest -PVERSION=2.0.0-SNAPSHOT --console=plain
 ```
 
 根候选任务检查核心/生命周期 JVM 测试、三个模块的库 Lint、Python 工具与发布模型，生成 AAR、POM、Gradle metadata、sources、Dokka 文档及对应校验报告。不签名、不上传，也不执行消费者设备运行。普通任务不需要先 `clean`。
@@ -40,18 +42,18 @@ Gradle 内部模块名与公开坐标不同：`library-android` 发布为 `ktoas
 
 ```kotlin
 dependencies {
-    implementation("io.github.logan0817:ktoast:1.3.1-SNAPSHOT")
+    implementation("io.github.logan0817:ktoast:2.0.0-SNAPSHOT")
     // 需要 LifecycleOwner 作用域时使用这一项；它会传递依赖同版核心。
-    // implementation("io.github.logan0817:ktoast-lifecycle:1.3.1-SNAPSHOT")
+    // implementation("io.github.logan0817:ktoast-lifecycle:2.0.0-SNAPSHOT")
 }
 ```
 
 三个独立消费者分别验证核心、生命周期与 Compose：
 
 ```bash
-./tools/compatibility/android-consumer/gradlew -p tools/compatibility/android-consumer assembleDebug assembleRelease -PktoastVersion=1.3.1-SNAPSHOT --console=plain
-./tools/compatibility/lifecycle-consumer/gradlew -p tools/compatibility/lifecycle-consumer assembleDebug assembleRelease -PktoastVersion=1.3.1-SNAPSHOT --console=plain
-./tools/compatibility/compose-consumer/gradlew -p tools/compatibility/compose-consumer assembleDebug assembleRelease -PktoastVersion=1.3.1-SNAPSHOT --console=plain
+./tools/compatibility/android-consumer/gradlew -p tools/compatibility/android-consumer assembleDebug assembleRelease -PktoastVersion=2.0.0-SNAPSHOT --console=plain
+./tools/compatibility/lifecycle-consumer/gradlew -p tools/compatibility/lifecycle-consumer assembleDebug assembleRelease -PktoastVersion=2.0.0-SNAPSHOT --console=plain
+./tools/compatibility/compose-consumer/gradlew -p tools/compatibility/compose-consumer assembleDebug assembleRelease -PktoastVersion=2.0.0-SNAPSHOT --console=plain
 ```
 
 核心/生命周期消费者固定 AGP 7.2.2、Gradle 7.4.2、Kotlin 1.9.22、compileSdk 31、JVM 1.8，使用同一 JDK 17、SDK 和共享缓存。构建会核对实际解析 AAR 的 SHA，防止验证到旧 SNAPSHOT。该组合内置 Lint 的 Kotlin metadata 提示仍存在，不能推广为任意旧工具链兼容。Compose 消费者独立使用 AGP 8.13.0、Gradle 8.14.3、Kotlin 1.9.23、compileSdk 36、JVM 1.8；仅从指定本地候选/暂存仓库解析三个同版 KToast AAR 并比对摘要。
@@ -64,16 +66,16 @@ dependencies {
 | Dokka 模块说明或 KDoc | 重新生成相关 API 文档与候选，检查 HTML 和文档包 |
 | 核心调度或取消 | 核心 JVM、相关设备回归、默认行为与公共 API |
 | LifecycleOwner 绑定 | 扩展 JVM、停止恢复与 View 重建设备回归、独立消费者 |
-| 公共 API、依赖或发布配置 | 三模块候选、正式 API 基线、冻结消费者、源码消费者及 R8；发布工具变更另跑对应配置回归 |
+| 公共 API、依赖或发布配置 | 三模块候选、正式 API 基线、独立 JVM 消费者、源码消费者及 R8；发布工具变更另跑对应配置回归 |
 | Python 工具 | `python3 -B -m unittest discover -s tools/tests -v` |
 
-已编译旧消费者的入口：
+独立 JVM 消费者使用以下命令。
 
 ```bash
 python3 -B tools/verify_binary_consumers.py --java-home "$JAVA_HOME" --sdk "$ANDROID_HOME" --gradle-home "$HOME/.gradle"
 ```
 
-`JAVA_HOME` 需指向上述 JDK 17，`ANDROID_HOME` 指向已有 SDK。工具核验正式 1.0.5/1.1.0/1.2.0 AAR，编译后冻结 Java/Kotlin 样例字节码，再替换候选运行；不执行真正的 Android 窗口。源码和冻结消费者不能互相替代。
+`JAVA_HOME` 需指向上述 JDK 17，`ANDROID_HOME` 指向已有 SDK。工具读取本次 2.0 候选 AAR 的 classes.jar，独立编译并运行 Java 和 Kotlin 调用样例。窗口行为使用设备测试验证。旧版接口清单保留供历史审计。
 
 设备运行与专用 fixture 见[排障指南](TROUBLESHOOTING.md#设备回归与专用场景)，云端五版本流程见[发布指南](docs/RELEASING.md#云端设备矩阵)。每个结果需关联实际提交、设备与产物，区分通过、失败、跳过和未报告。
 

@@ -5,7 +5,7 @@
     <string name="demo_hero_title">面向 Android 的现代提示组件</string>
     <string name="demo_hero_subtitle">自动初始化、前台自定义渲染、后台系统降级与灵活样式配置，适用于正式业务接入。</string>
     <string name="demo_hero_badge_init">默认自动初始化</string>
-    <string name="demo_hero_badge_android">兼容 Android 11+</string>
+    <string name="demo_hero_badge_android">支持 Android 5.0+</string>
     <string name="demo_hero_badge_custom">前台自定义呈现</string>
     <string name="demo_hero_badge_fallback">后台自动降级</string>
 
@@ -49,14 +49,14 @@
     <string name="demo_shape_toast">直角样式</string>
     <string name="demo_top_toast">顶部位置</string>
     <string name="demo_center_toast">居中位置</string>
-    <string name="demo_offset_toast">左侧偏移</string>
+    <string name="demo_offset_toast">向上偏移</string>
     <string name="demo_custom_factory_code">代码内容</string>
     <string name="demo_custom_factory_xml">XML 内容</string>
 
     <string name="demo_card_behavior_title">交互行为</string>
     <string name="demo_card_behavior_badge">交互行为</string>
-    <string name="demo_card_behavior_desc">动画、点击关闭、队列、重复忽略与延时任务等交互能力。</string>
-    <string name="demo_slow_animation">慢速动画</string>
+    <string name="demo_card_behavior_desc">上传进度、点击关闭、队列、重复忽略与延时任务。</string>
+    <string name="demo_slow_animation">上传进度</string>
     <string name="demo_interactive_toast">点击关闭</string>
     <string name="demo_thread_toast">线程切换</string>
     <string name="demo_queue_mode">队列展示</string>
@@ -75,7 +75,7 @@
 
     <string name="demo_card_wrapper_title">业务接入</string>
     <string name="demo_card_wrapper_badge">业务接入</string>
-    <string name="demo_card_wrapper_desc">适用于 Java 调用和 App 层语义封装的集成入口。</string>
+    <string name="demo_card_wrapper_desc">Java 调用与内置成功、失败、警告提示。</string>
     <string name="demo_java_usage">Java 调用</string>
     <string name="demo_app_success">成功语义</string>
     <string name="demo_app_error">失败语义</string>
@@ -91,10 +91,10 @@
     <string name="demo_toast_color">蓝色主题已生效。</string>
     <string name="demo_toast_icon">图标渲染已生效。</string>
     <string name="demo_toast_shape">直角样式与加大内边距已生效。</string>
-    <string name="demo_toast_top">提示已显示在顶部。</string>
+    <string name="demo_toast_top">提示显示在顶部安全区域内。</string>
     <string name="demo_toast_center">提示已显示在中间。</string>
-    <string name="demo_toast_offset">提示已显示在左侧偏移位置。</string>
-    <string name="demo_toast_slow_animation">较慢的入场与退场动画已生效。</string>
+    <string name="demo_toast_offset">提示已向上偏移</string>
+    <string name="demo_toast_slow_animation">正在上传…</string>
     <string name="demo_toast_interactive">点击提示即可关闭。</string>
     <string name="demo_toast_thread">这条提示来自子线程。</string>
     <string name="demo_toast_ignore_duplicate">当前窗口内的重复请求会被忽略。</string>
@@ -126,4 +126,5 @@
     <string name="demo_toast_permission_granted">通知权限已授权，后台路径可用。</string>
     <string name="demo_toast_permission_denied">通知权限未授权，后台路径可能不可用。</string>
     <string name="demo_lifecycle_entry">页面切换与请求管理示例</string>
+    <string name="demo_upload_done">上传完成</string>
 </resources>

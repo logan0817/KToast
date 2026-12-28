@@ -34,7 +34,10 @@ android {
 }
 
 tasks.withType<KotlinCompile>().configureEach {
-    compilerOptions { jvmTarget.set(JvmTarget.JVM_1_8) }
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_1_8)
+        freeCompilerArgs.add("-Xjvm-default=all")
+    }
 }
 
 dependencies {
@@ -54,7 +57,7 @@ version = providers.gradleProperty("VERSION").get()
 tasks.named<DokkaTask>("dokkaHtml") {
     moduleName.set("KToast Compose")
     moduleVersion.set(project.version.toString())
-    outputDirectory.set(layout.buildDirectory.dir("docs/api"))
+    outputDirectory.set(layout.buildDirectory.dir("docs/api-v2"))
     dokkaSourceSets.configureEach {
         includes.from(project.file("API.md"))
         documentedVisibilities.set(setOf(org.jetbrains.dokka.DokkaConfiguration.Visibility.PUBLIC))

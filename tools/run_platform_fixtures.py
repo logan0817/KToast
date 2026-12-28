@@ -222,9 +222,51 @@ def run_fixtures(serial, api=35):
         raise ValueError('平台专项未全部通过，参见 ' + str(OUTPUT / 'result.json'))
 
 
+def verify_report(api):
+    """离线复核已有证据。后续重新构建或 prepare 后不能沿用旧的通过标记。"""
+    expected = json.loads((MATRIX_OUTPUT / 'input.json').read_text(encoding='utf-8'))
+    report = json.loads((OUTPUT / 'result.json').read_text(encoding='utf-8'))
+    if api < 30 or report.get('api') != api or report.get('success') is not True or report.get('error'):
+        raise ValueError('专项报告未通过或平台不一致')
+    commit = expected['commit']
+    if (report['commit'] != commit or report['buildCommit'] != commit or
+            (os.environ.get('GITHUB_SHA') and os.environ['GITHUB_SHA'] != commit)):
+        raise ValueError('专项报告与构建提交不一致')
+    if report['artifacts'] != expected['artifacts'] or report['artifacts'] != artifacts():
+        raise ValueError('专项报告、矩阵输入或当前产物摘要不一致，请使用同批产物重新运行专项')
+    restored = report['restoration']
+    if (restored['success'] is not True or restored['errors'] or not report['originalAdbUid'] or
+            restored['adbUid'] != report['originalAdbUid'] or CUTOUT not in report['originalOverlays'] or
+            restored['overlays'] != report['originalOverlays'] or
+            set(report['originalSettings']) != {ns + '/' + key for ns, key in SETTINGS} or
+            restored['settings'] != report['originalSettings']):
+        raise ValueError('专项恢复记录不完整或与初始状态不一致')
+    if set(report['stages']) != {name for name, *_ in STAGES}:
+        raise ValueError('专项阶段集合不一致')
+    for name, test, _, timeouts in STAGES:
+        stage = report['stages'][name]
+        method = TEST_PACKAGE + test
+        raw = (OUTPUT / (name + '-instrumentation.txt')).read_text(encoding='utf-8')
+        result = instrumentation_result(raw, {method})
+        if (stage['test'] != method or stage['success'] is not True or stage.get('error') or
+                not result['success'] or result['passed'] != [method] or result['skipped'] or
+                result != stage['instrumentation'] or
+                stage['settings'] != dict(zip(TIMEOUTS, map(str, timeouts))) or
+                stage['overlays'] != {key: name == 'cutout' and key == CUTOUT for key in report['originalOverlays']}):
+            raise ValueError('专项原始记录或测试条件不一致：' + name)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--serial', required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument('--serial')
+    action.add_argument('--verify-only', action='store_true', help='只读核对当前产物与专项报告，不连接设备')
     parser.add_argument('--api', type=int, default=35)
     options = parser.parse_args()
-    run_fixtures(options.serial, options.api)
+    if not options.verify_only:
+        run_fixtures(options.serial, options.api)
+    try:
+        verify_report(options.api)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.error('专项证据复核失败：' + str(error))
+    print('平台专项复核通过，API', options.api, '共', len(STAGES), '项')

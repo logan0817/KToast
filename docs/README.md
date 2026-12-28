@@ -1,5 +1,7 @@
 # 文档导航
 
+> 当前源码正在准备 **2.0.0**，参阅[接入与迁移](MIGRATION_2.md)和[运行契约](design/2.0.0.md)。下面的已发布版本使用指南适用于 1.x。
+
 当前正式版为 **1.3.0**。第一次使用先看[快速开始](../README.md#快速开始)：添加依赖、同步项目，然后在点击事件中显示一条提示。按下面的使用场景继续阅读，无需从头看完全部文档。
 
 ## 推荐阅读顺序
@@ -33,24 +35,25 @@
 | [1.2.0 验收记录](releases/1.2.0.md) | 发布结果、CI 矩阵、产物摘要及覆盖限制 |
 | [1.1.0 发布归档](releases/1.1.0.md) | 历史验收和正式发布证据，不作为当前操作步骤 |
 | [版本路线](ROADMAP.md) | 已交付范围与待评估方向 |
+| [2.0 设计与验收](design/2.0.0.md) | 公共契约、调度内核与分阶段验收，待发布 |
 | [1.3.0 设计约束](design/1.3.0.md) | 样式、Compose、动画、兼容要求与验收标准 |
 | [1.2.0 设计约束](design/1.2.0.md) | 设计取舍、兼容要求与验收标准 |
 
-使用库时安装 Maven Central 的正式 `1.3.0`。只有贡献源码、验证本地候选时才使用 `-PVERSION=1.3.0-SNAPSHOT`；不要把候选构建步骤当作应用接入步骤。正式发布及后续专项验证证据见 [1.3.0 记录](releases/1.3.0.md)。
+使用库时安装 Maven Central 的正式 `1.3.0`。只有贡献源码、验证本地候选时才使用 `-PVERSION=2.0.0-SNAPSHOT`；不要把候选构建步骤当作应用接入步骤。正式发布及后续专项验证证据见 [1.3.0 记录](releases/1.3.0.md)。
 
 ## API 与架构
 
 核心 Dokka 模块说明为 [API.md](API.md)，扩展为 [library-lifecycle/API.md](../library-lifecycle/API.md) 和 [library-compose/API.md](../library-compose/API.md)。生成 API 文档：
 
 ```bash
-./gradlew :library-android:apiDocsJar :library-lifecycle:apiDocsJar :library-compose:apiDocsJar -PVERSION=1.3.0-SNAPSHOT --console=plain
+./gradlew :library-android:apiDocsJar :library-lifecycle:apiDocsJar :library-compose:apiDocsJar -PVERSION=2.0.0-SNAPSHOT --console=plain
 ```
 
-HTML 分别位于 `library-android/build/docs/api/index.html`、`library-lifecycle/build/docs/api/index.html` 和 `library-compose/build/docs/api/index.html`，并作为各模块的 `javadoc` 包发布。当前没有承诺另行托管的在线 API 站点。
+HTML 分别位于 `library-android/build/docs/api-v2/index.html`、`library-lifecycle/build/docs/api-v2/index.html` 和 `library-compose/build/docs/api-v2/index.html`，并作为各模块的 `javadoc` 包发布。当前没有承诺另行托管的在线 API 站点。
 
-`api/` 下的 JSON 是机器检查用的公开 JVM API 基线，包含正式 1.0.5、1.1.0、1.2.0 及审阅过的 1.3.0 精确增量；它们不是接入教程，也不能自动更新为当前扫描结果来消除兼容失败。
+`api/` 下的 JSON 是机器检查用的公开 JVM API 基线，当前版本按三模块的 `2.0.0` 清单严格比对。1.x 基线与增量仅用于历史审计。不得用当前扫描结果自动覆盖基线来消除兼容失败。
 
-基础调用链示意：
+下图展示 1.x 的调用链。2.0 的调度和生命周期规则见[运行契约](design/2.0.0.md)。
 
 ![KToast 调用链](images/toast-call-flow-zh.svg)
 

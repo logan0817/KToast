@@ -15,11 +15,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
-import com.logan.ktoast.KToast
-import com.logan.ktoast.runtime.KToastBehavior
-import com.logan.ktoast.runtime.KToastCallbacks
-import com.logan.ktoast.runtime.KToastDisplayMode
-import com.logan.ktoast.runtime.ToastHandle
+import com.logan.ktoast.*
 import com.logan.ktoastapp.ComposeToastActivity
 import org.junit.After
 import org.junit.Assert.*
@@ -36,7 +32,7 @@ class KToastComposeAccessibilityTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @After fun cleanup() {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { KToast.cancel() }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { KToast.cancelAll() }
     }
 
     @Test
@@ -52,22 +48,16 @@ class KToastComposeAccessibilityTest {
             lateinit var handle: ToastHandle
             lateinit var next: ToastHandle
             scenario.onActivity { host ->
-                val queue = KToastBehavior(KToastDisplayMode.QUEUE)
-                handle = host.toastScope.showContent("可撤销的操作", behavior = queue,
-                    callbacks = KToastCallbacks(onDismiss = { _, _ ->
-                        terminals.incrementAndGet()
-                        dismissed.countDown()
-                    }),
-                    localConfig = {
-                        animationDuration = 0L
-                        cancelOnTouch = false
-                        accessibilityContainsControls = true
-                    }
-                ) {
+                handle = host.toastScope.showContent("可撤销的操作", {
+                    delivery = Delivery.Queue
+                    animated = false
+                    interactive = true
+                }) {
                     DisposableEffect(Unit) { onDispose { disposed.incrementAndGet() } }
                     BasicText("撤销", Modifier.testTag("toast-action").clickable { clicks.incrementAndGet() })
                 }
-                next = host.toastScope.show("next", behavior = queue) { animationDuration = 0L }
+                handle.onFinished { terminals.incrementAndGet(); dismissed.countDown() }
+                next = host.toastScope.show("next") { delivery = Delivery.Queue; animated = false }
             }
             compose.waitForIdle()
             assertFalse("Compose control ignored interactive timeout", dismissed.await(2500L, TimeUnit.MILLISECONDS))
@@ -76,14 +66,18 @@ class KToastComposeAccessibilityTest {
             }
             scenario.onActivity {
                 assertEquals(1, clicks.get())
-                assertEquals(ToastHandle.State.SHOWING, handle.state)
-                assertEquals(ToastHandle.State.PENDING, next.state)
+                assertEquals(ToastState.SHOWING, handle.state)
+                assertEquals(ToastState.PENDING, next.state)
                 assertTrue(handle.cancel())
                 assertFalse(handle.cancel())
                 assertEquals(1, disposed.get())
                 assertEquals(1, terminals.get())
-                assertEquals(ToastHandle.State.SHOWING, next.state)
             }
+            // 让主线程处理下一扇窗口的附着回调，再核对实际展示状态。
+            compose.waitUntil(10000) { next.state != ToastState.PENDING }
+            assertEquals(ToastState.SHOWING, next.state)
+            assertEquals(1, disposed.get())
+            assertEquals(1, terminals.get())
         }
     }
 
@@ -96,13 +90,12 @@ class KToastComposeAccessibilityTest {
             val dismissed = CountDownLatch(1)
             lateinit var handle: ToastHandle
             scenario.onActivity { host ->
-                handle = host.toastScope.showContent("普通文本",
-                    callbacks = KToastCallbacks(onDismiss = { _, _ -> dismissed.countDown() }),
-                    localConfig = { animationDuration = 0L }
-                ) { BasicText("普通文本") }
+                handle = host.toastScope.showContent("普通文本", { animated = false }) {
+                    BasicText("普通文本")
+                }.onFinished { dismissed.countDown() }
             }
             assertTrue("Plain Compose text incorrectly used interactive timeout", dismissed.await(5L, TimeUnit.SECONDS))
-            assertEquals(ToastHandle.DismissReason.COMPLETED, handle.dismissReason)
+            assertEquals(ToastEndReason.COMPLETED, handle.result?.reason)
         }
     }
 

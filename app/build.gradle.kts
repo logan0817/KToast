@@ -65,8 +65,15 @@ android {
 }
 
 tasks.withType<KotlinCompile>().configureEach {
+    val instrumentation = name.endsWith("AndroidTestKotlin")
+    if (instrumentation) {
+        // 设备测试需要替换内部展示端口，始终使用 Demo 实际依赖的核心库字节码。
+        val core = rootProject.file("library-android/build")
+        friendPaths.from(libraries.filter { it.startsWith(core) })
+    }
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+        if (instrumentation) freeCompilerArgs.add("-Xjvm-default=all")
     }
 }
 
