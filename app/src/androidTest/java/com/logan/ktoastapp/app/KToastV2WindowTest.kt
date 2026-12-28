@@ -34,7 +34,10 @@ import org.hamcrest.Matchers.sameInstance
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestName
+import org.junit.runner.Description
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.SECONDS
@@ -44,6 +47,7 @@ import kotlin.time.Duration.Companion.seconds
 @RunWith(AndroidJUnit4::class)
 class KToastV2WindowTest {
     @get:org.junit.Rule val runtimeFixture = RuntimeFixture()
+    @get:Rule val testName = TestName()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app = instrumentation.targetContext.applicationContext as Application
     private val window = WindowHost()
@@ -51,6 +55,23 @@ class KToastV2WindowTest {
     private val args get() = InstrumentationRegistry.getArguments()
     private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
     private fun launch() = ActivityScenario.launch(LifecycleDemoActivity::class.java)
+
+    // RESUMED 时系统转场可能尚未交付输入焦点。先建立基线，失败时在关闭宿主前保留窗口快照。
+    private fun withFocusedHost(test: (ActivityScenario<LifecycleDemoActivity>) -> Unit) {
+        launch().use { scenario ->
+            try {
+                lateinit var host: Activity
+                scenario.onActivity { host = it }
+                awaitFrame("Host did not receive input focus before submission") {
+                    host.hasWindowFocus() && host.window.decorView.isLaidOut
+                }
+                test(scenario)
+            } catch (failure: Throwable) {
+                WindowFailureDiagnosticsRule().capture(failure, Description.createTestDescription(javaClass, testName.methodName))
+                throw failure
+            }
+        }
+    }
 
     @Before fun install() = main { runtime = AndroidToastRuntime.install(app, window) }
 
@@ -89,7 +110,7 @@ class KToastV2WindowTest {
     }
 
     @Test fun semanticPanelUsesHostResourcesAndDoesNotStealFocus() {
-        launch().use { scenario ->
+        withFocusedHost { scenario ->
             lateinit var page: ToastScope
             scenario.onActivity { page = ToastScope.create(it) }
             for (kind in ToastType.values()) {
@@ -396,7 +417,7 @@ class KToastV2WindowTest {
 
     @Test @SdkSuppress(minSdkVersion = 30)
     fun liveImeMovesExistingPanelAndKeepsEditorFocused() {
-        launch().use { scenario ->
+        withFocusedHost { scenario ->
             lateinit var editor: EditText
             lateinit var host: Activity
             lateinit var page: ToastScope
@@ -411,7 +432,7 @@ class KToastV2WindowTest {
                 it.window.insetsController!!.hide(WindowInsets.Type.ime())
                 page = ToastScope.create(it)
             }
-            awaitFrame("Keyboard initially visible") {
+            awaitFrame("Editor window lacks focus or IME is still visible before submission") {
                 editor.hasWindowFocus() && editor.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == false
             }
             val handle = page.warning("收件人不能为空") { avoidIme = true; animated = false; duration = 30.seconds }
