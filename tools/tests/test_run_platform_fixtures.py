@@ -19,7 +19,7 @@ class PlatformFixturesTest(unittest.TestCase):
 
     def exercise(self, *, serial='emulator-5554', qemu='1', skipped=None, failed=None,
                  restore_failure=False, artifact_mismatch=False, restored_window=None, review=None,
-                 startup_windows=()):
+                 startup_windows=(), unroot_closed=False, uid_restored=True):
         commands = []
         settings = {namespace + '/' + key: 'null' for namespace, key in fixtures.SETTINGS}
         overlay = False
@@ -40,7 +40,9 @@ class PlatformFixturesTest(unittest.TestCase):
             elif args[:2] == ['shell', 'id']:
                 text = uid
             elif args[0] in ('root', 'unroot'):
-                uid = '0' if args[0] == 'root' else '2000'
+                uid = '0' if args[0] == 'root' or not uid_restored else '2000'
+                if args[0] == 'unroot' and unroot_closed:
+                    return subprocess.CompletedProcess(command, 1, 'adb: unable to connect for unroot: closed\n')
             elif args[:2] == ['shell', 'settings']:
                 identity = args[3] + '/' + args[4]
                 if args[2] == 'get':
@@ -160,6 +162,18 @@ class PlatformFixturesTest(unittest.TestCase):
         self.assertTrue(all(stage['success'] for stage in report['stages'].values()))
         self.assertFalse(report['restoration']['success'])
         self.assertTrue(report['restoration']['errors'])
+
+    def test_unroot_connection_close_requires_reconnect_and_matching_uid(self):
+        for restored in (True, False):
+            with self.subTest(restored=restored):
+                report, commands, _, _ = self.exercise(unroot_closed=True, uid_restored=restored)
+                start = commands.index(['unroot'])
+                self.assertEqual([['wait-for-device'], ['shell', 'id', '-u']], commands[start + 1:start + 3])
+                self.assertEqual(1, commands.count(['unroot']))
+                self.assertTrue(report['restoration']['unrootConnectionClosed'])
+                self.assertEqual('2000' if restored else '0', report['restoration']['adbUid'])
+                self.assertEqual(restored, report['restoration']['success'])
+                self.assertEqual(restored, report['success'])
 
     def test_restoration_does_not_require_an_activity_to_hold_focus(self):
         report, _, _, _ = self.exercise(restored_window='WINDOW MANAGER\nmCurrentFocus=null')

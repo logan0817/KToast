@@ -207,7 +207,13 @@ def run_fixtures(serial, api=35):
         if original_uid is not None:
             try:
                 if original_uid != '0':
-                    adb('unroot')
+                    try:
+                        adb('unroot')
+                    except ValueError as error:
+                        # adbd 可能已开始以普通身份重启，连接先于命令响应关闭。重连后仍须核对真实 UID。
+                        if 'unable to connect for unroot: closed' not in str(error):
+                            raise
+                        restoration['unrootConnectionClosed'] = True
                     adb('wait-for-device', timeout=60)
                 restoration['adbUid'] = adb('shell', 'id', '-u').strip()
                 if restoration['adbUid'] != original_uid:

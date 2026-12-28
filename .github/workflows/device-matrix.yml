@@ -156,6 +156,9 @@ jobs:
           target: google_apis
           profile: Nexus 6
           avd-name: ktoast-platform-fixtures
+          # 专项会额外重启两次系统框架，为 System UI 与桌面启动保留 CPU，减少软件图形合成负担。
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           disable-animations: false
           enable-hw-keyboard: false
           script: python3 -B tools/run_platform_fixtures.py --api 35 --serial emulator-5554
