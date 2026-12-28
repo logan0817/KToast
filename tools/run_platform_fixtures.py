@@ -104,13 +104,20 @@ def run_fixtures(serial, api=35):
             raise ValueError(f'adb {action} 后身份不一致，预期 {expected_uid}，实际 {actual}')
 
     def restart_framework(require_focus=True):
-        # 云端 emulator 的整机 reboot 会使进程退出；重启 framework 同样重建窗口服务。
+        # 窗口配置由 system_server 启动时读取。只重建其所属的 zygote，保留图形合成服务。
         if adb('shell', 'id', '-u').strip() != '0':
             switch_adb_identity('root', '0', report)
-        adb('shell', 'stop')
-        adb('shell', 'setprop', 'sys.boot_completed', '0')
-        adb('shell', 'start')
+        before = adb('shell', 'pidof', 'system_server').strip()
+        adb('shell', 'stop', 'zygote')
+        try:
+            adb('shell', 'setprop', 'sys.boot_completed', '0')
+        finally:
+            adb('shell', 'start', 'zygote')
         ready(require_focus)
+        after = adb('shell', 'pidof', 'system_server').strip()
+        if not before.isdigit() or not after.isdigit() or before == after:
+            raise ValueError('未确认 system_server 已重建')
+        report['startup' if require_focus else 'restoredFramework']['systemServerPids'] = [before, after]
 
     def diagnostics(folder):
         folder.mkdir(parents=True, exist_ok=True)

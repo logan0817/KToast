@@ -19,7 +19,8 @@ class PlatformFixturesTest(unittest.TestCase):
 
     def exercise(self, *, serial='emulator-5554', qemu='1', skipped=None, failed=None,
                  restore_failure=False, artifact_mismatch=False, restored_window=None, review=None,
-                 startup_windows=(), unroot_closed=False, uid_restored=True, root_closed=False, root_applied=True):
+                 startup_windows=(), unroot_closed=False, uid_restored=True, root_closed=False, root_applied=True,
+                 unchanged_pid=False):
         commands = []
         settings = {namespace + '/' + key: 'null' for namespace, key in fixtures.SETTINGS}
         overlay = False
@@ -63,7 +64,9 @@ class PlatformFixturesTest(unittest.TestCase):
                 desktop = 'WINDOW MANAGER\nmCurrentFocus=Window{abc com.android.launcher/.Launcher}'
                 text = next(pending_windows, desktop) if framework_starts == 1 else (
                     restored_window if restored_window is not None else desktop)
-            elif args == ['shell', 'start']:
+            elif args == ['shell', 'pidof', 'system_server']:
+                text = '500' if unchanged_pid else str(500 + framework_starts)
+            elif args == ['shell', 'start', 'zygote']:
                 framework_starts += 1
             elif args[0] == 'install':
                 text = 'Success'
@@ -132,8 +135,11 @@ class PlatformFixturesTest(unittest.TestCase):
         self.assertTrue(report['restoration']['success'])
         self.assertEqual('2000', report['restoration']['adbUid'])
         self.assertNotIn(['reboot'], commands)
-        self.assertEqual(2, commands.count(['shell', 'stop']))
-        self.assertEqual(2, commands.count(['shell', 'start']))
+        self.assertEqual(2, commands.count(['shell', 'stop', 'zygote']))
+        self.assertEqual(2, commands.count(['shell', 'start', 'zygote']))
+        self.assertNotIn(['shell', 'stop'], commands)
+        self.assertEqual(['500', '501'], report['startup']['systemServerPids'])
+        self.assertEqual(['501', '502'], report['restoredFramework']['systemServerPids'])
         self.assertEqual(['10000', '0'], list(report['stages']['noninteractive']['settings'].values()))
         self.assertEqual(['0', '10000'], list(report['stages']['interactive-button']['settings'].values()))
         self.assertEqual(['10000', '0'], list(report['stages']['system-timeout']['settings'].values()))
@@ -173,7 +179,7 @@ class PlatformFixturesTest(unittest.TestCase):
                 self.assertEqual([['wait-for-device'], ['shell', 'id', '-u']], commands[start + 1:start + 3])
                 self.assertTrue(report['rootConnectionClosed'])
                 self.assertEqual(applied, report['success'])
-                self.assertEqual(applied, ['shell', 'stop'] in commands)
+                self.assertEqual(applied, ['shell', 'stop', 'zygote'] in commands)
                 self.assertEqual(8 if applied else 0, len(report['stages']))
 
     def test_unroot_connection_close_requires_reconnect_and_matching_uid(self):
@@ -193,6 +199,13 @@ class PlatformFixturesTest(unittest.TestCase):
         self.assertTrue(report['success'])
         self.assertEqual([], report['restoredFramework']['focusedWindows'])
         self.assertTrue(report['restoration']['success'])
+
+    def test_existing_window_service_cannot_replace_a_verified_restart(self):
+        report, _, _, _ = self.exercise(unchanged_pid=True)
+        self.assertFalse(report['success'])
+        self.assertIn('system_server', report['error'])
+        self.assertEqual({}, report['stages'])
+        self.assertFalse(report['restoration']['success'])
 
     def test_startup_waits_for_focus_without_injecting_keys_and_dismisses_keyguard_once(self):
         unfocused = 'WINDOW MANAGER\nmCurrentFocus=null'
