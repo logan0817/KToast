@@ -39,7 +39,7 @@ class KToastV2ViewTest {
         } finally { runtime.close() }
     }
 
-    private fun await(condition: () -> Boolean) {
+    private fun await(detail: () -> String = { "" }, condition: () -> Boolean) {
         val end = SystemClock.uptimeMillis() + 8000
         do {
             var ready = false
@@ -47,7 +47,7 @@ class KToastV2ViewTest {
             if (ready) return
             SystemClock.sleep(16)
         } while (SystemClock.uptimeMillis() < end)
-        fail("Custom panel did not settle")
+        fail("Custom panel did not settle: " + detail())
     }
 
     @Test fun workerSubmissionCreatesOnlyAtMountAndReleasesBeforeNextFactory() {
@@ -89,26 +89,32 @@ class KToastV2ViewTest {
                 assertTrue(events.isEmpty())
                 blocker.cancel()
             }
-            await { handle.state == ToastState.SHOWING }
-            var initialWidth = 0
             val safe = Rect()
+            val box = Rect()
+            val pos = IntArray(2)
+            fun awaitPanel(previousWidth: Int) {
+                await({ "state=${handle.state} previousWidth=$previousWidth box=$box safe=$safe" }) {
+                    if (handle.state != ToastState.SHOWING || !child.isAttachedToWindow) return@await false
+                    val root = child.rootView
+                    host.window.decorView.getWindowVisibleDisplayFrame(safe)
+                    root.getLocationOnScreen(pos)
+                    box.set(pos[0], pos[1], pos[0] + root.width, pos[1] + root.height)
+                    !root.isLayoutRequested && root.height > 0 && root.width > previousWidth &&
+                        root.width <= safe.width() / 2 + 1 &&
+                        kotlin.math.abs(box.centerX() - safe.centerX()) <= 1 && safe.contains(box)
+                }
+            }
+            // SHOWING 表示已附着。先确认短文本的实际位置，改文案后再按同一帧的可见区域验收。
+            awaitPanel(0)
+            val initialWidth = box.width()
             main {
-                host.window.decorView.getWindowVisibleDisplayFrame(safe)
                 val root = child.rootView
-                initialWidth = root.width
                 assertEquals("保存完成", root.contentDescription)
                 val flags = (root.layoutParams as WindowManager.LayoutParams).flags
                 assertTrue(flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE != 0)
                 child.text = "重新测量后的自定义内容".repeat(4)
             }
-            await {
-                val root = child.rootView
-                val pos = IntArray(2)
-                root.getLocationOnScreen(pos)
-                root.width > initialWidth && root.width <= safe.width() / 2 + 1 &&
-                    kotlin.math.abs(pos[0] + root.width / 2 - safe.centerX()) <= 1 &&
-                    safe.contains(pos[0], pos[1], pos[0] + root.width, pos[1] + root.height)
-            }
+            awaitPanel(initialWidth)
             handle.cancel()
             await { next.state == ToastState.SHOWING }
             main {

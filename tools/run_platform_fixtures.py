@@ -71,10 +71,10 @@ def run_fixtures(serial, api=35):
         adb('wait-for-device', timeout=120)
         deadline = time.monotonic() + 120
         state = {}
+        dismiss_requested = False
         while time.monotonic() < deadline:
             boot = adb('shell', 'getprop', 'sys.boot_completed').strip()
             if boot == '1':
-                adb('shell', 'input', 'keyevent', '82')
                 window = adb('shell', 'dumpsys', 'window')
                 (OUTPUT / ('startup-window.txt' if require_focus else 'restored-window.txt')).write_text(window, encoding='utf-8')
                 state = startup_window_state(window)
@@ -82,6 +82,10 @@ def run_fixtures(serial, api=35):
                 if not require_focus or (state['focusedWindows'] and not state['anrFocused'] and not state['keyguardShowing']):
                     report['startup' if require_focus else 'restoredFramework'] = {'bootCompleted': boot, **state}
                     return
+                # 桌面尚未取得焦点时注入按键可能触发输入分发超时。只在锁屏时请求一次解锁，再回读验证。
+                if state['keyguardShowing'] and not state['anrFocused'] and not dismiss_requested:
+                    adb('shell', 'wm', 'dismiss-keyguard')
+                    dismiss_requested = True
             time.sleep(1)
         raise ValueError('专项模拟器启动检查超时：' + json.dumps({'bootCompleted': boot, **state}))
 

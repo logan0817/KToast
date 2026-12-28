@@ -18,13 +18,15 @@ class PlatformFixturesTest(unittest.TestCase):
         self.assertFalse(required_tests(35) & special)
 
     def exercise(self, *, serial='emulator-5554', qemu='1', skipped=None, failed=None,
-                 restore_failure=False, artifact_mismatch=False, restored_window=None, review=None):
+                 restore_failure=False, artifact_mismatch=False, restored_window=None, review=None,
+                 startup_windows=()):
         commands = []
         settings = {namespace + '/' + key: 'null' for namespace, key in fixtures.SETTINGS}
         overlay = False
         instrument_count = 0
         uid = '2000'
         framework_starts = 0
+        pending_windows = iter(startup_windows)
 
         def run(command, **kwargs):
             nonlocal overlay, instrument_count, uid, framework_starts
@@ -54,8 +56,9 @@ class PlatformFixturesTest(unittest.TestCase):
                 else:
                     overlay = args[3] == 'enable'
             elif args[:3] == ['shell', 'dumpsys', 'window']:
-                text = (restored_window if framework_starts == 2 and restored_window is not None else
-                        'WINDOW MANAGER\nmCurrentFocus=Window{abc com.android.launcher/.Launcher}')
+                desktop = 'WINDOW MANAGER\nmCurrentFocus=Window{abc com.android.launcher/.Launcher}'
+                text = next(pending_windows, desktop) if framework_starts == 1 else (
+                    restored_window if restored_window is not None else desktop)
             elif args == ['shell', 'start']:
                 framework_starts += 1
             elif args[0] == 'install':
@@ -163,6 +166,16 @@ class PlatformFixturesTest(unittest.TestCase):
         self.assertTrue(report['success'])
         self.assertEqual([], report['restoredFramework']['focusedWindows'])
         self.assertTrue(report['restoration']['success'])
+
+    def test_startup_waits_for_focus_without_injecting_keys_and_dismisses_keyguard_once(self):
+        unfocused = 'WINDOW MANAGER\nmCurrentFocus=null'
+        locked = 'WINDOW MANAGER\nmCurrentFocus=Window{abc Keyguard}\nisKeyguardShowing=true'
+        with patch.object(fixtures.time, 'sleep'):
+            report, commands, _, _ = self.exercise(startup_windows=(unfocused, locked, locked))
+        self.assertTrue(report['success'])
+        self.assertFalse(any(c[:2] == ['shell', 'input'] for c in commands))
+        self.assertEqual(1, commands.count(['shell', 'wm', 'dismiss-keyguard']))
+        self.assertEqual(['Window{abc com.android.launcher/.Launcher}'], report['startup']['focusedWindows'])
 
     def test_restoration_still_requires_a_valid_window_service(self):
         report, _, _, _ = self.exercise(restored_window="Can't find service: window")

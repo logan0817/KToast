@@ -191,7 +191,10 @@ class KToastV2WindowTest {
                     if (Build.VERSION.SDK_INT >= 30) {
                         safe.set(host.windowManager.currentWindowMetrics.bounds)
                         val insets = decor.rootWindowInsets
-                        safe.inset(insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()))
+                        // Rect.inset(Insets) 从 API 31 起可用，API 30 也要校验每侧的安全距离。
+                        val edges = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                        safe.set(safe.left + edges.left, safe.top + edges.top,
+                            safe.right - edges.right, safe.bottom - edges.bottom)
                         if (args.getString("displayCutoutFixture") == "true") {
                             assertTrue(checkNotNull(insets.displayCutout).safeInsetTop > 0)
                         }
