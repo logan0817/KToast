@@ -138,7 +138,12 @@ def run_fixtures(serial, api=35):
                            ('animator_duration_scale', 1)):
             setting('global', key, value)
         # 自由窗口支持在窗口服务启动时读取，不能仅以数据库回读证明能力已生效。
-        restart_framework()
+        try:
+            restart_framework()
+        except Exception:
+            # 恢复会再次重启框架，须在此之前保存启动超时的现场。
+            diagnostics(OUTPUT / 'startup-failure')
+            raise
         for name in ('demo', 'tests'):
             result = adb('install', '-r', str(ROOT / FILES[name]), timeout=120)
             (OUTPUT / (name + '-install.txt')).write_text(result, encoding='utf-8')

@@ -153,8 +153,9 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
-          target: google_apis
-          profile: Nexus 6
+          # 仅专项使用 AOSP，常规 API 35 仍覆盖 Google APIs 镜像。
+          target: default
+          profile: pixel_5
           avd-name: ktoast-platform-fixtures
           # 专项会额外重启两次系统框架，为 System UI 与桌面启动保留 CPU，减少软件图形合成负担。
           cores: 4
