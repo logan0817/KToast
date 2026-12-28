@@ -19,7 +19,7 @@ class PlatformFixturesTest(unittest.TestCase):
 
     def exercise(self, *, serial='emulator-5554', qemu='1', skipped=None, failed=None,
                  restore_failure=False, artifact_mismatch=False, restored_window=None, review=None,
-                 startup_windows=(), unroot_closed=False, uid_restored=True):
+                 startup_windows=(), unroot_closed=False, uid_restored=True, root_closed=False, root_applied=True):
         commands = []
         settings = {namespace + '/' + key: 'null' for namespace, key in fixtures.SETTINGS}
         overlay = False
@@ -40,9 +40,11 @@ class PlatformFixturesTest(unittest.TestCase):
             elif args[:2] == ['shell', 'id']:
                 text = uid
             elif args[0] in ('root', 'unroot'):
-                uid = '0' if args[0] == 'root' or not uid_restored else '2000'
-                if args[0] == 'unroot' and unroot_closed:
-                    return subprocess.CompletedProcess(command, 1, 'adb: unable to connect for unroot: closed\n')
+                is_root = args[0] == 'root'
+                if (is_root and root_applied) or (not is_root and uid_restored):
+                    uid = '0' if is_root else '2000'
+                if (is_root and root_closed) or (not is_root and unroot_closed):
+                    return subprocess.CompletedProcess(command, 1, f'adb: unable to connect for {args[0]}: closed\n')
             elif args[:2] == ['shell', 'settings']:
                 identity = args[3] + '/' + args[4]
                 if args[2] == 'get':
@@ -162,6 +164,17 @@ class PlatformFixturesTest(unittest.TestCase):
         self.assertTrue(all(stage['success'] for stage in report['stages'].values()))
         self.assertFalse(report['restoration']['success'])
         self.assertTrue(report['restoration']['errors'])
+
+    def test_root_connection_close_requires_verified_uid_before_framework_stop(self):
+        for applied in (True, False):
+            with self.subTest(applied=applied):
+                report, commands, _, _ = self.exercise(root_closed=True, root_applied=applied)
+                start = commands.index(['root'])
+                self.assertEqual([['wait-for-device'], ['shell', 'id', '-u']], commands[start + 1:start + 3])
+                self.assertTrue(report['rootConnectionClosed'])
+                self.assertEqual(applied, report['success'])
+                self.assertEqual(applied, ['shell', 'stop'] in commands)
+                self.assertEqual(8 if applied else 0, len(report['stages']))
 
     def test_unroot_connection_close_requires_reconnect_and_matching_uid(self):
         for restored in (True, False):

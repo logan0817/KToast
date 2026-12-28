@@ -89,13 +89,24 @@ def run_fixtures(serial, api=35):
             time.sleep(1)
         raise ValueError('专项模拟器启动检查超时：' + json.dumps({'bootCompleted': boot, **state}))
 
+    def switch_adb_identity(action, expected_uid, evidence):
+        # adbd 可能先于命令响应重启。只接受对应的断连错误，重连后必须验证实际身份。
+        try:
+            adb(action)
+        except ValueError as error:
+            if f'unable to connect for {action}: closed' not in str(error):
+                raise
+            evidence[action + 'ConnectionClosed'] = True
+        adb('wait-for-device', timeout=60)
+        actual = adb('shell', 'id', '-u').strip()
+        evidence['adbUid'] = actual
+        if actual != expected_uid:
+            raise ValueError(f'adb {action} 后身份不一致，预期 {expected_uid}，实际 {actual}')
+
     def restart_framework(require_focus=True):
         # 云端 emulator 的整机 reboot 会使进程退出；重启 framework 同样重建窗口服务。
         if adb('shell', 'id', '-u').strip() != '0':
-            adb('root')
-            adb('wait-for-device', timeout=60)
-        if adb('shell', 'id', '-u').strip() != '0':
-            raise ValueError('专用模拟器不支持 framework 重启所需的 adb root')
+            switch_adb_identity('root', '0', report)
         adb('shell', 'stop')
         adb('shell', 'setprop', 'sys.boot_completed', '0')
         adb('shell', 'start')
@@ -212,17 +223,11 @@ def run_fixtures(serial, api=35):
         if original_uid is not None:
             try:
                 if original_uid != '0':
-                    try:
-                        adb('unroot')
-                    except ValueError as error:
-                        # adbd 可能已开始以普通身份重启，连接先于命令响应关闭。重连后仍须核对真实 UID。
-                        if 'unable to connect for unroot: closed' not in str(error):
-                            raise
-                        restoration['unrootConnectionClosed'] = True
-                    adb('wait-for-device', timeout=60)
-                restoration['adbUid'] = adb('shell', 'id', '-u').strip()
-                if restoration['adbUid'] != original_uid:
-                    raise ValueError('adb 身份恢复不一致')
+                    switch_adb_identity('unroot', original_uid, restoration)
+                else:
+                    restoration['adbUid'] = adb('shell', 'id', '-u').strip()
+                    if restoration['adbUid'] != original_uid:
+                        raise ValueError('adb 身份恢复不一致')
             except Exception as error:
                 restoration['errors'].append(str(error))
         restoration['success'] = not restoration['errors']
