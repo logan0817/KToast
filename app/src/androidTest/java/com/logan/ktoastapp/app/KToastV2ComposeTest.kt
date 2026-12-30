@@ -50,6 +50,8 @@ import com.logan.ktoastapp.ComposeToastActivity
 import com.logan.ktoastapp.R
 import org.junit.*
 import org.junit.Assert.*
+import org.junit.rules.TestName
+import org.junit.runner.Description
 import org.junit.runner.RunWith
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -60,6 +62,7 @@ private val LocalAccent = staticCompositionLocalOf { Color.Red }
 
 @RunWith(AndroidJUnit4::class)
 class KToastV2ComposeTest {
+    @get:Rule val testName = TestName()
     @get:Rule val compose = createEmptyComposeRule()
     @get:org.junit.Rule val runtimeFixture = RuntimeFixture()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -81,22 +84,37 @@ class KToastV2ComposeTest {
         compose.waitForIdle()
     }
 
-    private fun centered(host: ComposeToastActivity, child: View, previousWidth: Int = 0) {
+    private fun centered(host: ComposeToastActivity, child: View, previousWidth: Int = 0): Int {
         val safe = Rect()
+        val box = Rect()
         val location = IntArray(2)
-        compose.waitUntil(10000) {
-            var ready = false
-            main {
-                val root = child.rootView
-                host.window.decorView.getWindowVisibleDisplayFrame(safe)
-                root.getLocationOnScreen(location)
-                ready = child.isAttachedToWindow && root.width > previousWidth && root.height > 0 &&
-                    safe.contains(location[0], location[1], location[0] + root.width, location[1] + root.height) &&
-                    kotlin.math.abs(location[0] + root.width / 2 - safe.centerX()) <= 1 &&
-                    kotlin.math.abs(location[1] + root.height / 2 - safe.centerY()) <= 1
+        var layout = ""
+        try {
+            compose.waitUntil(10000) {
+                var ready = false
+                main {
+                    val root = child.rootView
+                    host.window.decorView.getWindowVisibleDisplayFrame(safe)
+                    root.getLocationOnScreen(location)
+                    box.set(location[0], location[1], location[0] + root.width, location[1] + root.height)
+                    val params = root.layoutParams as? WindowManager.LayoutParams
+                    layout = "attached=${child.isAttachedToWindow} pending=${root.isLayoutRequested} " +
+                        "child=${child.width}x${child.height} measured=${root.measuredWidth}x${root.measuredHeight} " +
+                        "requestedOrigin=(${params?.x},${params?.y})"
+                    ready = child.isAttachedToWindow && !root.isLayoutRequested &&
+                        box.width() > previousWidth && box.height() > 0 && safe.contains(box) &&
+                        kotlin.math.abs(box.centerX() - safe.centerX()) <= 1 &&
+                        kotlin.math.abs(box.centerY() - safe.centerY()) <= 1
+                }
+                ready
             }
-            ready
+        } catch (failure: Throwable) {
+            val detail = AssertionError("previousWidth=$previousWidth box=$box safe=$safe $layout", failure)
+            WindowFailureDiagnosticsRule().capture(detail, Description.createTestDescription(javaClass, testName.methodName))
+            throw detail
         }
+        // 返回同一帧已验收的宽度，避免下一次主线程回调读到过渡中的布局。
+        return box.width()
     }
 
     @Test fun childInheritsOwnersAndParentThemeAndResizesBeforeRelease() {
@@ -133,8 +151,7 @@ class KToastV2ComposeTest {
                     style = TextStyle(color = Color.White, fontSize = 16.sp))
             }
             awaitShowing(request)
-            centered(host, child)
-            var initialWidth = 0
+            val initialWidth = centered(host, child)
             main {
                 assertEquals(accent.value, color)
                 assertSame(host, owner)
@@ -142,7 +159,6 @@ class KToastV2ComposeTest {
                 assertSame(host, child.findViewTreeLifecycleOwner())
                 assertSame(host, child.findViewTreeSavedStateRegistryOwner())
                 assertEquals("保存结果", child.rootView.contentDescription)
-                initialWidth = child.rootView.width
                 accent.value = Color(0xFF096046)
                 label.value = "更改已保存到本机"
             }

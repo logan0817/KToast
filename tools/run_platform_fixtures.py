@@ -13,10 +13,12 @@ from run_device_matrix import (ROOT, OUTPUT as MATRIX_OUTPUT, FILES, TEST_PACKAG
 
 OUTPUT = ROOT / 'build/reports/platform-fixtures'
 TIMEOUTS = ('accessibility_non_interactive_ui_timeout_ms', 'accessibility_interactive_ui_timeout_ms')
-SETTINGS = [('secure', key) for key in TIMEOUTS] + [
-    ('global', key) for key in ('enable_freeform_support', 'force_resizable_activities',
-                              'window_animation_scale', 'transition_animation_scale', 'animator_duration_scale')]
+GLOBAL_SETTINGS = {'enable_freeform_support': '1', 'force_resizable_activities': '1',
+                   'window_animation_scale': '0', 'transition_animation_scale': '0', 'animator_duration_scale': '1'}
+SETTINGS = [('secure', key) for key in TIMEOUTS] + [('global', key) for key in GLOBAL_SETTINGS]
 CUTOUT = 'com.android.internal.display.cutout.emulation.tall'
+# Android 15 SettingsState.MAX_WRITE_SETTINGS_DELAY_MILLIS。服务回读可早于异步写盘。
+SETTINGS_WRITE_WINDOW_SECONDS = 2
 STAGES = (
     ('noninteractive', 'KToastPlatformTest#recommendedTimeoutKeepsScopeVisibleBeyondLegacyShortDuration',
      'accessibilityTimeoutFixture', (10000, 0)),
@@ -50,12 +52,17 @@ def run_fixtures(serial, api=35):
             raise ValueError('adb 失败：' + process.stdout)
         return process.stdout
 
+    def read_settings():
+        return {namespace + '/' + key: adb('shell', 'settings', 'get', namespace, key).strip()
+                for namespace, key in SETTINGS}
+
     def setting(namespace, key, value):
         adb('shell', 'settings', 'delete' if value == 'null' else 'put', namespace, key,
             *([] if value == 'null' else [str(value)]))
         actual = adb('shell', 'settings', 'get', namespace, key).strip()
         if actual != str(value):
             raise ValueError('设置回读不一致：' + key + '=' + actual)
+        return actual
 
     def overlay_states():
         return {line[4:].strip(): line[:3] == '[x]' for line in
@@ -107,6 +114,8 @@ def run_fixtures(serial, api=35):
         # 窗口配置由 system_server 启动时读取。只重建其所属的 zygote，保留图形合成服务。
         if adb('shell', 'id', '-u').strip() != '0':
             switch_adb_identity('root', '0', report)
+        # 停止 zygote 会连同 SettingsProvider 一起终止。等待调度窗口后仍须对新进程回读。
+        time.sleep(SETTINGS_WRITE_WINDOW_SECONDS)
         before = adb('shell', 'pidof', 'system_server').strip()
         adb('shell', 'stop', 'zygote')
         try:
@@ -143,21 +152,22 @@ def run_fixtures(serial, api=35):
         report.update(artifacts=actual, buildCommit=expected['commit'])
         original_uid = adb('shell', 'id', '-u').strip()
         report['originalAdbUid'] = original_uid
-        original = {namespace + '/' + key: adb('shell', 'settings', 'get', namespace, key).strip()
-                    for namespace, key in SETTINGS}
+        original = read_settings()
         overlays = overlay_states()
         report['originalSettings'] = dict(original)
         report['originalOverlays'] = dict(overlays)
         save_json(OUTPUT / 'result.json', report)
         if CUTOUT not in overlays:
             raise ValueError('专项模拟器不提供 tall 显示缺口')
-        for key, value in (('enable_freeform_support', 1), ('force_resizable_activities', 1),
-                           ('window_animation_scale', 0), ('transition_animation_scale', 0),
-                           ('animator_duration_scale', 1)):
+        for key, value in GLOBAL_SETTINGS.items():
             setting('global', key, value)
         # 自由窗口支持在窗口服务启动时读取，不能仅以数据库回读证明能力已生效。
         try:
             restart_framework()
+            applied = {key: adb('shell', 'settings', 'get', 'global', key).strip() for key in GLOBAL_SETTINGS}
+            report['startup']['globalSettings'] = applied
+            if applied != GLOBAL_SETTINGS:
+                raise ValueError(f'专项重启后全局设置不一致，预期 {GLOBAL_SETTINGS}，实际 {applied}')
         except Exception:
             # 恢复会再次重启框架，须在此之前保存启动超时的现场。
             diagnostics(OUTPUT / 'startup-failure')
@@ -202,8 +212,7 @@ def run_fixtures(serial, api=35):
             identity = namespace + '/' + key
             if identity in original:
                 try:
-                    setting(namespace, key, original[identity])
-                    restoration['settings'][identity] = original[identity]
+                    restoration['settings'][identity] = setting(namespace, key, original[identity])
                 except Exception as error:
                     restoration['errors'].append(str(error))
         # 先关后开，避免同类 overlay 互相替换，最终整组回读核验。
@@ -220,11 +229,14 @@ def run_fixtures(serial, api=35):
                 if restoration['overlays'] != overlays:
                     raise ValueError('缺口 overlay 整组恢复不一致')
                 restart_framework(require_focus=False)
-                for namespace, key in SETTINGS:
-                    if adb('shell', 'settings', 'get', namespace, key).strip() != original[namespace + '/' + key]:
-                        raise ValueError('重启后设置恢复不一致：' + key)
-                if overlay_states() != overlays:
-                    raise ValueError('重启后缺口 overlay 恢复不一致')
+                restoration['postRestartSettings'] = read_settings()
+                for identity, actual in restoration['postRestartSettings'].items():
+                    if actual != original[identity]:
+                        restoration['errors'].append(
+                            f'重启后设置恢复不一致：{identity}，预期 {original[identity]}，实际 {actual}')
+                restoration['postRestartOverlays'] = overlay_states()
+                if restoration['postRestartOverlays'] != overlays:
+                    restoration['errors'].append('重启后缺口 overlay 恢复不一致')
             except Exception as error:
                 restoration['errors'].append(str(error))
         if original_uid is not None:
@@ -262,9 +274,13 @@ def verify_report(api):
     if report['artifacts'] != expected['artifacts'] or report['artifacts'] != artifacts():
         raise ValueError('专项报告、矩阵输入或当前产物摘要不一致，请使用同批产物重新运行专项')
     restored = report['restoration']
+    if report.get('startup', {}).get('globalSettings') != GLOBAL_SETTINGS:
+        raise ValueError('专项重启后全局设置记录缺失或不一致')
     if (restored['success'] is not True or restored['errors'] or not report['originalAdbUid'] or
             restored['adbUid'] != report['originalAdbUid'] or CUTOUT not in report['originalOverlays'] or
             restored['overlays'] != report['originalOverlays'] or
+            restored.get('postRestartOverlays') != report['originalOverlays'] or
+            restored.get('postRestartSettings') != report['originalSettings'] or
             set(report['originalSettings']) != {ns + '/' + key for ns, key in SETTINGS} or
             restored['settings'] != report['originalSettings']):
         raise ValueError('专项恢复记录不完整或与初始状态不一致')

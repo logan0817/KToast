@@ -20,14 +20,19 @@ class PlatformFixturesTest(unittest.TestCase):
     def exercise(self, *, serial='emulator-5554', qemu='1', skipped=None, failed=None,
                  restore_failure=False, artifact_mismatch=False, restored_window=None, review=None,
                  startup_windows=(), unroot_closed=False, uid_restored=True, root_closed=False, root_applied=True,
-                 unchanged_pid=False):
+                 unchanged_pid=False, restart_drift=None):
         commands = []
         settings = {namespace + '/' + key: 'null' for namespace, key in fixtures.SETTINGS}
+        persisted = settings.copy()
         overlay = False
         instrument_count = 0
         uid = '2000'
         framework_starts = 0
         pending_windows = iter(startup_windows)
+
+        def wait(seconds):
+            if seconds >= 2:
+                persisted.update(settings)
 
         def run(command, **kwargs):
             nonlocal overlay, instrument_count, uid, framework_starts
@@ -68,6 +73,10 @@ class PlatformFixturesTest(unittest.TestCase):
                 text = '500' if unchanged_pid else str(500 + framework_starts)
             elif args == ['shell', 'start', 'zygote']:
                 framework_starts += 1
+                settings.update(persisted)
+                if restart_drift == framework_starts:
+                    settings['global/animator_duration_scale'] = '0' if framework_starts == 1 else '1'
+                    overlay = True
             elif args[0] == 'install':
                 text = 'Success'
             elif args[:3] == ['shell', 'am', 'instrument']:
@@ -86,6 +95,7 @@ class PlatformFixturesTest(unittest.TestCase):
                     patch.object(fixtures, 'MATRIX_OUTPUT', output), \
                     patch.object(fixtures, 'artifacts', return_value={'bad': {}} if artifact_mismatch else {}), \
                     patch.dict(fixtures.os.environ, {'GITHUB_SHA': 'same'}), \
+                    patch.object(fixtures.time, 'sleep', side_effect=wait), \
                     patch.object(fixtures.subprocess, 'run', side_effect=run):
                 try:
                     fixtures.run_fixtures(serial)
@@ -115,6 +125,23 @@ class PlatformFixturesTest(unittest.TestCase):
             path.write_text(json.dumps(report))
             with self.assertRaisesRegex(ValueError, '恢复'):
                 fixtures.verify_report(35)
+        self.exercise(review=review)
+
+    def test_offline_review_requires_both_post_restart_snapshots(self):
+        def review(output):
+            path = output / 'fixtures/result.json'
+            original = path.read_text()
+            for key in ('postRestartSettings', 'postRestartOverlays'):
+                for missing in (True, False):
+                    with self.subTest(key=key, missing=missing):
+                        report = json.loads(original)
+                        if missing:
+                            del report['restoration'][key]
+                        else:
+                            report['restoration'][key] = {}
+                        path.write_text(json.dumps(report))
+                        with self.assertRaisesRegex(ValueError, '恢复'):
+                            fixtures.verify_report(35)
         self.exercise(review=review)
 
     def test_offline_review_rejects_skipped_runner_despite_success_flag(self):
@@ -171,6 +198,27 @@ class PlatformFixturesTest(unittest.TestCase):
         self.assertFalse(report['restoration']['success'])
         self.assertTrue(report['restoration']['errors'])
 
+    def test_restart_drift_preserves_both_actual_values_and_fails_after_eight_passes(self):
+        report, _, _, _ = self.exercise(restart_drift=2)
+        restored = report['restoration']
+        self.assertEqual(8, sum(stage['success'] for stage in report['stages'].values()))
+        self.assertFalse(report['success'])
+        self.assertFalse(restored['success'])
+        self.assertEqual('null', restored['settings']['global/animator_duration_scale'])
+        self.assertEqual('1', restored['postRestartSettings']['global/animator_duration_scale'])
+        self.assertTrue(restored['postRestartOverlays'][fixtures.CUTOUT])
+        self.assertEqual(2, len(restored['errors']))
+        self.assertIn('预期 null，实际 1', restored['errors'][0])
+        self.assertEqual('2000', restored['adbUid'])
+
+    def test_startup_drift_stops_before_instrumentation_and_still_restores(self):
+        report, _, _, _ = self.exercise(restart_drift=1)
+        self.assertFalse(report['success'])
+        self.assertEqual({}, report['stages'])
+        self.assertEqual('0', report['startup']['globalSettings']['animator_duration_scale'])
+        self.assertIn('全局设置', report['error'])
+        self.assertTrue(report['restoration']['success'])
+
     def test_root_connection_close_requires_verified_uid_before_framework_stop(self):
         for applied in (True, False):
             with self.subTest(applied=applied):
@@ -210,8 +258,7 @@ class PlatformFixturesTest(unittest.TestCase):
     def test_startup_waits_for_focus_without_injecting_keys_and_dismisses_keyguard_once(self):
         unfocused = 'WINDOW MANAGER\nmCurrentFocus=null'
         locked = 'WINDOW MANAGER\nmCurrentFocus=Window{abc Keyguard}\nisKeyguardShowing=true'
-        with patch.object(fixtures.time, 'sleep'):
-            report, commands, _, _ = self.exercise(startup_windows=(unfocused, locked, locked))
+        report, commands, _, _ = self.exercise(startup_windows=(unfocused, locked, locked))
         self.assertTrue(report['success'])
         self.assertFalse(any(c[:2] == ['shell', 'input'] for c in commands))
         self.assertEqual(1, commands.count(['shell', 'wm', 'dismiss-keyguard']))

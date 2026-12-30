@@ -97,6 +97,8 @@ Actions 的输入、构建报告、逐 API 报告及 `platform-fixtures-api-35` 
 
 专项开始前要求启动完成、有效窗口焦点且无锁屏或 ANR 焦点。恢复阶段用例和 Activity 已结束，只要求系统框架启动完成、窗口服务快照有效，再逐项核对原设置、整组 overlay 和 adb 身份；不以存在前台 Activity 作为设置恢复条件。两阶段窗口快照均保留，恢复错误另存系统诊断。
 
+Android 15 的 [SettingsState](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/packages/SettingsProvider/src/com/android/providers/settings/SettingsState.java#1278) 异步保存设置。每次停止 zygote 前预留 2 秒写入时间，重启后再验收。首次重启时，`startup.globalSettings` 必须与五项全局配置一致。恢复时分别保存即时回读和重启后的实测值，`restoration.postRestartSettings` 与 `restoration.postRestartOverlays` 必须逐项匹配初始快照，原先不存在的键也须保持缺失。旧报告缺少重启后实测值时无法通过新版离线复核。
+
 API 35 的专项与常规任务均使用四核 Pixel 5 配置，分别使用 x86_64 AOSP 与 Google APIs 镜像。专项只停止并启动 zygote，让 system_server 重新加载自由窗口配置，保留图形合成服务。启动与恢复时分别核对 system_server 新旧进程号。专项在系统框架重启后等待窗口焦点，只在锁屏时请求一次解锁。若启动失败，先保存 `startup-failure/` 再恢复环境。若 `adb root` 或 `adb unroot` 时连接提前关闭，重连后必须回读 UID。重启系统框架前须确认 UID 为 0，恢复时须匹配原 UID。八项测试与恢复检查均通过才可验收。
 
 ### 复查已有专项结果
