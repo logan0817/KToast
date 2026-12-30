@@ -1,6 +1,8 @@
 # 核心用法与样式示例
 
-以下示例适用于正式 1.3.0；语义样式和动画插值器从 1.3.0 起提供，其余核心 API 从 1.1.0 起可用。先完成 [README 安装步骤](../README.md)。页面独有提示优先使用 [Activity 作用域](PAGE_SCOPE.md) 或 [LifecycleOwner 扩展](LIFECYCLE_SCOPE.md)。
+> 本文保留 1.x 的用法。2.0.0 接入请看[快速开始](../README.md)和[迁移指南](MIGRATION_2.md)。
+
+以下示例适用于正式 1.3.0；语义样式和动画插值器从 1.3.0 起提供，其余核心 API 从 1.1.0 起可用。先完成 [README 安装步骤](https://github.com/logan0817/KToast/blob/217f27db33ee00f9412228ac0d72f5edd6cacaa4/README.md)。页面独有提示优先使用 [Activity 作用域](PAGE_SCOPE.md) 或 [LifecycleOwner 扩展](LIFECYCLE_SCOPE.md)。
 
 [English](USAGE_EN.md) · [文档导航](README.md)
 
@@ -43,7 +45,7 @@ import com.logan.ktoast.toast
 
 ## 语义样式与品牌主题（1.3.0）
 
-本节使用正式 1.3.0 新增 API，安装见 [README](../README.md#安装)。源码候选构建见[贡献指南](../CONTRIBUTING.md)。
+本节使用正式 1.3.0 新增 API，安装见 [README](https://github.com/logan0817/KToast/blob/217f27db33ee00f9412228ac0d72f5edd6cacaa4/README.md#安装)。源码候选构建见[贡献指南](../CONTRIBUTING.md)。
 
 ```kotlin
 import com.logan.ktoast.KToastScope
@@ -309,7 +311,7 @@ handle?.cancel()
 | `maxLines` | Int | `4` | 最大行数    |
 | `contentFactory` | `KToastContentFactory?` | `null` | 自定义内容工厂 |
 
-完整配置可查看 [KToastConfig.kt](../library-android/src/main/java/com/logan/ktoast/config/KToastConfig.kt)。
+完整配置可查看 [KToastConfig.kt](https://github.com/logan0817/KToast/blob/1.3.0/library-android/src/main/java/com/logan/ktoast/config/KToastConfig.kt)。
 
 ## 生命周期回调
 

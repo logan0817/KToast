@@ -1,8 +1,10 @@
 # LifecycleOwner 页面作用域
 
+> 本文保留 1.x 的用法。2.0.0 接入请看[快速开始](../README.md)和[迁移指南](MIGRATION_2.md)。
+
 `ktoast-lifecycle` 是独立可选模块，通过 `api` 暴露同版本核心和 `lifecycle-common:2.5.1`。该 Lifecycle 版本仅传递依赖 annotation，不为观察生命周期引入协程、Fragment 或 Compose。应用解析更高 Lifecycle 版本时，其传递依赖可能改变；核心单独接入仍只有 stdlib 1.9.23、Startup 1.1.1。
 
-正式扩展坐标为 `io.github.logan0817:ktoast-lifecycle:1.3.0`，从 Maven Central 安装并传递依赖同版核心；核心与扩展版本须保持一致。安装示例见 [README](../README.md#lifecycleowner-扩展)，源码开发与本地候选构建见[贡献指南](../CONTRIBUTING.md#构建本地候选与消费者)。
+正式扩展坐标为 `io.github.logan0817:ktoast-lifecycle:1.3.0`，从 Maven Central 安装并传递依赖同版核心；核心与扩展版本须保持一致。安装示例见 [README](https://github.com/logan0817/KToast/blob/217f27db33ee00f9412228ac0d72f5edd6cacaa4/README.md#lifecycleowner-扩展)，源码开发与本地候选构建见[贡献指南](../CONTRIBUTING.md#构建本地候选与消费者)。
 
 ## 选择入口
 

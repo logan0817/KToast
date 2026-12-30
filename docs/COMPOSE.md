@@ -1,5 +1,7 @@
 # Compose 页面提示
 
+> 本文保留 1.x 的用法。2.0.0 接入请看[快速开始](../README.md)和[迁移指南](MIGRATION_2.md)。
+
 `ktoast-compose` 是从 1.3.0 起提供的独立可选模块，已发布到 Maven Central。它复用同版本核心和 `ktoast-lifecycle`，提供 Composition 所拥有的页面作用域及自定义 Composable 内容；没有另一套 Host、队列或状态总线。
 
 ## 依赖与宿主

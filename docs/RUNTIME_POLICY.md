@@ -1,6 +1,8 @@
 # 可选运行策略
 
-> 适用于正式 1.2.0 及以上版本；1.1.0 没有本页 API。按 [README](../README.md#安装) 从 Maven Central 添加核心依赖即可使用。
+> 本文保留 1.x 的用法。2.0.0 接入请看[快速开始](../README.md)和[迁移指南](MIGRATION_2.md)。
+
+> 适用于 1.2.0 至 1.3.0；1.1.0 没有本页 API。按 [README](https://github.com/logan0817/KToast/blob/217f27db33ee00f9412228ac0d72f5edd6cacaa4/README.md#安装) 从 Maven Central 添加核心依赖即可使用。
 
 `KToastRuntimePolicy` 为全局、Activity 和 LifecycleOwner 入口设置共享的待处理容量、等待有效期与去重历史容量。三个限制默认均为 `null`，保持 1.1.0 的默认行为；不设置策略即可继续使用旧入口。
 

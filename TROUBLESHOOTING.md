@@ -1,6 +1,12 @@
 # 排障指南
 
-安装与最小示例见 [README](README.md)，开发环境和本地候选构建见 [贡献指南](CONTRIBUTING.md)，签名与上传见 [发布指南](docs/RELEASING.md)。本页集中解释失败现象与诊断方法，当前正式版为 1.3.0，核心、可选生命周期与 Compose 扩展须使用匹配版本。 2.0 源码接入见[迁移指南](docs/MIGRATION_2.md)。
+## 2.0.0 接入与展示
+
+- 找不到旧 API 或运行时报 `NoSuchMethodError` 时，请核对依赖树中的三个模块版本，按[迁移指南](docs/MIGRATION_2.md)更新调用并重新编译依赖旧接口的代码。
+- 页面提示未展示时，先确认宿主已启动，再通过 `handle.onFinished` 查看 `result.reason` 和 `result.presentation`。页面停止后重新获得焦点不会自动重放旧请求。Fragment 重建 View 后应重新获取作用域。
+- 要按顺序展示多条提示，可使用 `Delivery.Queue`。默认替换仅影响同一作用域、活动期、组和键下的请求。详见[运行契约](docs/design/2.0.0.md)。
+
+安装见 [README](README.md)，开发与发布见[贡献指南](CONTRIBUTING.md)和[发布指南](docs/RELEASING.md)。下列三个小节保留 1.x 的排障方法。
 
 ## 提示未显示或队列未推进
 
@@ -27,7 +33,7 @@ Java 使用 `KToast.setDebugMode(boolean)`。1.1.0 已消除旧属性 setter 的
 - `EXPIRED`：等待有效期从展示资格起算，延时从计划触发、防抖从窗口结束计算；主线程迟到不会重新计时。
 - 普通取消的 `dropReason` 为 `null`；两类丢弃仍使用原 `CANCELED` 状态和原因。
 
-这些 API 从 1.2.0 起提供，当前正式 1.3.0 可直接使用。若找不到符号，先按 [README](README.md#安装)检查依赖版本并同步项目；不需要为使用正式 API 构建本地候选。完整规则见[运行策略](docs/RUNTIME_POLICY.md)。
+这些 API 从 1.2.0 起提供，1.3.0 可直接使用。若找不到符号，先按 [1.3.0 README](https://github.com/logan0817/KToast/blob/217f27db33ee00f9412228ac0d72f5edd6cacaa4/README.md#安装)检查依赖版本并同步项目；不需要为使用正式 API 构建本地候选。完整规则见[运行策略](docs/RUNTIME_POLICY.md)。
 
 ## LifecycleOwner 提示不显示
 
@@ -101,6 +107,6 @@ Espresso 出现 `INJECT_EVENTS` 时检查实际点击目标；若命中系统导
 
 ## 1.3.0 样式与 Compose
 
-showStyled 与 Compose 模块从正式 1.3.0 起提供，1.2.0 不含这些 API；使用 README 中的同版正式坐标。样式覆盖与资源单位见[样式指南](docs/STYLES.md)，ComponentActivity、真实 Owner、Preview 与关闭后调用规则见[Compose 指南](docs/COMPOSE.md)。核心/Lifecycle 单独接入不应解析到 Compose、Fragment 或协程。
+showStyled 与 Compose 模块从正式 1.3.0 起提供，1.2.0 不含这些 API；使用 1.3.0 同版坐标。样式覆盖与资源单位见[样式指南](docs/STYLES.md)，ComponentActivity、真实 Owner、Preview 与关闭后调用规则见[Compose 指南](docs/COMPOSE.md)。核心/Lifecycle 单独接入不应解析到 Compose、Fragment 或协程。
 
 候选报告新增 `ktoast-compose-candidate.json`；独立 Compose 消费者使用自身 Wrapper。三库 API、依赖边界、核心/Lifecycle 旧工具链及 Compose 现代消费者分别核对，不把一项成功当作全部兼容。用户 Composable 内部异常（首次/重组）遵循应用异常机制，不承诺转换为取消；工厂与同步窗口创建失败仍由核心错误路径处理。

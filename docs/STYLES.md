@@ -1,6 +1,8 @@
 # 语义样式与品牌主题
 
-> 本文 API 从 **1.3.0** 起提供，已发布到 Maven Central。按 [README](../README.md#安装) 使用同版正式依赖；源码与本地 SNAPSHOT 验证见[贡献指南](../CONTRIBUTING.md)。
+> 本文保留 1.x 的用法。2.0.0 接入请看[快速开始](../README.md)和[迁移指南](MIGRATION_2.md)。
+
+> 本文 API 从 **1.3.0** 起提供，已发布到 Maven Central。按 [README](https://github.com/logan0817/KToast/blob/217f27db33ee00f9412228ac0d72f5edd6cacaa4/README.md#安装) 使用同版正式依赖；源码与本地 SNAPSHOT 验证见[贡献指南](../CONTRIBUTING.md)。
 
 `KToastStyle` 为现有请求选择语义和品牌视觉，不改变队列、去重、取消或生命周期规则。普通 `show`、`showHandle`、`toast` 及现有配置默认值保持不变；只有显式调用 `showStyled` 才使用新样式。
 

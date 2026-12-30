@@ -1,8 +1,8 @@
 # 发布指南
 
-当前正式版本为 **1.3.0**，三个模块已发布并完成公开仓库与真实消费者验收，见 [1.3.0 记录](releases/1.3.0.md)。本页维护已验证的本机 GPG/agent 与 Central USER_MANAGED 流程。三模块与 Demo 的默认版本为 `2.0.0`，Demo versionCode 为 `10`。本地及 CI 候选须显式指定 `-PVERSION=2.0.0-SNAPSHOT`。下方按 2.0.0 说明发布前准备和后续操作。禁止用 1.x 坐标发布当前源码。历史证据见 [1.2.0](releases/1.2.0.md)和 [1.1.0](releases/1.1.0.md)。
+当前正式版本为 **2.0.0**，三个模块已发布并完成公开仓库与真实消费者验收，见 [2.0.0 记录](releases/2.0.0.md)。本页维护已验证的本机 GPG/agent 与 Central USER_MANAGED 流程。三模块与 Demo 的默认版本为 `2.0.0`，Demo versionCode 为 `10`。本地及 CI 候选须显式指定 `-PVERSION=2.0.0-SNAPSHOT`。下方命令记录 2.0.0 的发布流程。该版本已公开，后续发布须使用新版本号，不得重复上传。禁止用 1.x 坐标发布当前源码。历史证据见 [1.3.0](releases/1.3.0.md)、[1.2.0](releases/1.2.0.md)和 [1.1.0](releases/1.1.0.md)。
 
-1.3.0 已同批发布 `io.github.logan0817:ktoast`、`ktoast-lifecycle` 与 `ktoast-compose`。扩展传递依赖同版下层模块，不允许混用不匹配版本。操作前先确认本次具体目标；提交、推送、PR、合并、Central 上传、正式发布、标签和 GitHub Release 分别按授权执行。
+2.0.0 已同批发布 `io.github.logan0817:ktoast`、`ktoast-lifecycle` 与 `ktoast-compose`。扩展传递依赖同版下层模块，不允许混用不匹配版本。操作前先确认本次具体目标；提交、推送、PR、合并、Central 上传、正式发布、标签和 GitHub Release 分别按授权执行。
 
 ## 本机发布默认方式
 
@@ -193,7 +193,7 @@ python3 -B tools/verify_central_deployment.py \
 
 ## 三模块入口与工具链
 
-2.0.0 尚未发布，验收范围见[第七阶段记录](design/2.0.0-p7.md)。1.x 的发布记录仅供历史对照。本地候选统一使用 `verifyReleaseCandidate -PVERSION=2.0.0-SNAPSHOT`，新增 `verifyComposeCandidateArtifacts`。三个模块依次为 `ktoast`、`ktoast-lifecycle`、`ktoast-compose`，扩展与核心必须同版。
+2.0.0 已发布，正式验证见[发布记录](releases/2.0.0.md)，开发期验证见[第七阶段记录](design/2.0.0-p7.md)。1.x 的发布记录仅供历史对照。本地候选统一使用 `verifyReleaseCandidate -PVERSION=2.0.0-SNAPSHOT`，新增 `verifyComposeCandidateArtifacts`。三个模块依次为 `ktoast`、`ktoast-lifecycle`、`ktoast-compose`，扩展与核心必须同版。
 
 Compose 需要真实 sources/Dokka、AAR、POM/Gradle metadata、精确公开 API 和直接依赖检查，发布包不得漏掉任一模块。包验证按版本保留历史单/双模块规则；>=1.3 必须三模块。根上传入口与人工发布模式保持，候选生成与配置 dry-run 不触发上传。
 

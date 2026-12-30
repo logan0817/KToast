@@ -1,6 +1,8 @@
 # Core usage and styling
 
-These examples target the published 1.3.0 release. Semantic styles and animation interpolators were introduced in 1.3.0; the other core APIs have been available since 1.1.0. Start with [installation](../README_EN.md). For page-owned messages, see [Activity scopes](PAGE_SCOPE.md) or [LifecycleOwner scopes](LIFECYCLE_SCOPE.md) (Chinese).
+> This page covers 1.x. See the [2.0.0 guide](../README_EN.md) for the current API.
+
+These examples target the published 1.3.0 release. Semantic styles and animation interpolators were introduced in 1.3.0; the other core APIs have been available since 1.1.0. Start with [installation](https://github.com/logan0817/KToast/blob/217f27db33ee00f9412228ac0d72f5edd6cacaa4/README_EN.md). For page-owned messages, see [Activity scopes](PAGE_SCOPE.md) or [LifecycleOwner scopes](LIFECYCLE_SCOPE.md) (Chinese).
 
 [简体中文](USAGE.md) · [Documentation index](README.md)
 
@@ -43,7 +45,7 @@ import com.logan.ktoast.toast
 
 ## Semantic styles and branding (1.3.0)
 
-This section uses APIs introduced in the published 1.3.0 release. See [installation](../README_EN.md#installation) for dependencies, or the [contribution guide](../CONTRIBUTING.md) for source candidates.
+This section uses APIs introduced in the published 1.3.0 release. See [installation](https://github.com/logan0817/KToast/blob/217f27db33ee00f9412228ac0d72f5edd6cacaa4/README_EN.md#installation) for dependencies, or the [contribution guide](../CONTRIBUTING.md) for source candidates.
 
 ```kotlin
 import com.logan.ktoast.KToastScope
@@ -309,7 +311,7 @@ These are the high-frequency options most users tweak first:
 | `maxLines` | Int | `4` | Max text lines         |
 | `contentFactory` | `KToastContentFactory?` | `null` | Custom content factory |
 
-For the full set, see [KToastConfig.kt](../library-android/src/main/java/com/logan/ktoast/config/KToastConfig.kt).
+For the full set, see [KToastConfig.kt](https://github.com/logan0817/KToast/blob/1.3.0/library-android/src/main/java/com/logan/ktoast/config/KToastConfig.kt).
 
 ## Lifecycle callbacks
 

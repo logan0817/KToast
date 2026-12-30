@@ -1,6 +1,8 @@
 # Activity 页面作用域
 
-这些接口从 1.1.0 起可用；当前正式安装坐标为 `io.github.logan0817:ktoast:1.3.0`，保留原生命周期语义。接入示例见 [README](../README.md)，当前验证证据与兼容限制见 [1.3.0 发布记录](releases/1.3.0.md)，历史证据见 [1.1.0 发布记录](releases/1.1.0.md)。
+> 本文保留 1.x 的用法。2.0.0 接入请看[快速开始](../README.md)和[迁移指南](MIGRATION_2.md)。
+
+这些接口从 1.1.0 起可用；1.3.0 安装坐标为 `io.github.logan0817:ktoast:1.3.0`，保留原生命周期语义。接入示例见 [README](https://github.com/logan0817/KToast/blob/217f27db33ee00f9412228ac0d72f5edd6cacaa4/README.md)，当前验证证据与兼容限制见 [1.3.0 发布记录](releases/1.3.0.md)，历史证据见 [1.1.0 发布记录](releases/1.1.0.md)。
 
 ## 接入与生命周期
 

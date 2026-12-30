@@ -1,19 +1,17 @@
 # KToast 2.0 接入与迁移
 
-当前源码的目标版本为 `2.0.0`，尚未发布。以下示例使用本地候选 `2.0.0-SNAPSHOT`。项目中用到的 KToast 模块需要统一版本并重新编译调用方。1.x 用户可继续参考 [1.x 用法](USAGE.md)。2.0 变更了 JVM 签名、默认投递规则和回调，依赖旧版的第三方 AAR 也要重新编译。
+三个模块均已发布到 Maven Central。2.0 变更了 JVM 签名、默认投递规则和回调。请统一所有 KToast 模块的版本，并重新编译全部调用方，包括依赖 1.x 接口的第三方 AAR。仍在使用 1.x 时请查阅 [1.3.0 用法](USAGE.md)。
 
 ## 运行示例
 
-用 Android Studio 打开本仓库，运行 app，首页可体验上传进度、延时撤回、样式和交互。其他项目试用时，先按[贡献指南](../CONTRIBUTING.md)生成本地候选并配置仓库。
+使用 Android Studio 打开本仓库并运行 `app`，可体验上传进度、延时撤回、样式和交互。在自己的应用中，请先按[安装指南](../README.md#安装)配置 `google()` 与 `mavenCentral()`，然后在应用模块中按需选择一项。扩展会传递引入同版依赖。
 
 ~~~kotlin
-// settings.gradle.kts 的 dependencyResolutionManagement.repositories 中
-maven { url = uri("/path/to/KToast/build/candidate-repository") }
-
-// 应用模块的 dependencies 中，按需选择一项。扩展会传递引入所需的模块。
-implementation("io.github.logan0817:ktoast:2.0.0-SNAPSHOT")
-// implementation("io.github.logan0817:ktoast-lifecycle:2.0.0-SNAPSHOT")
-// implementation("io.github.logan0817:ktoast-compose:2.0.0-SNAPSHOT")
+dependencies {
+    implementation("io.github.logan0817:ktoast:2.0.0")
+    // implementation("io.github.logan0817:ktoast-lifecycle:2.0.0")
+    // implementation("io.github.logan0817:ktoast-compose:2.0.0")
+}
 ~~~
 
 ## 从最常见的调用开始

@@ -1,21 +1,23 @@
 # 文档导航
 
-> 当前源码正在准备 **2.0.0**，参阅[接入与迁移](MIGRATION_2.md)和[运行契约](design/2.0.0.md)。下面的已发布版本使用指南适用于 1.x。
+## KToast 2.0.0
 
-当前正式版为 **1.3.0**。第一次使用先看[快速开始](../README.md#快速开始)：添加依赖、同步项目，然后在点击事件中显示一条提示。按下面的使用场景继续阅读，无需从头看完全部文档。
+三个模块均已发布到 Maven Central。新项目从[安装与第一条提示](../README.md#快速开始)开始。已有 1.x 项目请先阅读[旧调用对照](MIGRATION_2.md#旧调用对照)，升级后需要重新编译所有调用方。
 
-## 推荐阅读顺序
-
-1. **先运行起来**：[安装与第一条提示](../README.md#快速开始)。也可以先[下载 Demo](https://github.com/logan0817/KToast/releases/tag/1.3.0)体验。
-2. **选择页面入口**：[Activity](PAGE_SCOPE.md)、[Fragment](LIFECYCLE_SCOPE.md)或 [Compose](COMPOSE.md)，让提示在离开页面时自动取消。
-3. **调整显示效果**：[内置成功/失败样式与品牌主题](STYLES.md)，以及[颜色、位置和动画](USAGE.md)。
-4. **有需要再配置**：[排队、去重、延时和取消](USAGE.md#常见场景)；请求较多时再了解[容量和等待超时](RUNTIME_POLICY.md)。
+| 场景 | 入口 |
+| --- | --- |
+| Kotlin 和 Java 全局提示、页面作用域 | [快速开始](../README.md) / [English](../README_EN.md) · [句柄与终态](MIGRATION_2.md#怎样判断提示是否结束) |
+| Fragment 和 Compose | [绑定页面生命周期](MIGRATION_2.md#页面和-compose) |
+| 样式、进度与完成反馈 | [模板与进度](MIGRATION_2.md#模板与进度) · [示例工程](../app/src/main/java/com/logan/ktoastapp) |
+| 自定义内容、取消和调度 | [View 与 Compose](design/2.0.0-p6.md) · [运行契约](design/2.0.0.md) |
+| 版本与兼容性 | [变更记录](../CHANGELOG.md) · [2.0.0 发布验收](releases/2.0.0.md) |
 
 ## 使用库
 
+以下专题保留 **1.x** 的调用方式。使用 1.3.0 依赖时，请查看[旧版安装示例](https://github.com/logan0817/KToast/blob/217f27db33ee00f9412228ac0d72f5edd6cacaa4/README.md)。
+
 | 文档 | 内容 |
 | --- | --- |
-| [快速开始](../README.md) / [English](../README_EN.md) | 安装、最小示例、入口选择与兼容边界 |
 | [核心用法](USAGE.md) / [English](USAGE_EN.md) | 样式、延时、队列、去重、取消、回调和自定义 View |
 | [语义样式与品牌主题](STYLES.md) | 成功/失败等内置样式、品牌 XML、日夜配色与覆盖顺序 |
 | [Activity 作用域](PAGE_SCOPE.md) | 页面停止与恢复、窗口约束、输入法、无障碍、主题和 Java 接口 |
@@ -31,15 +33,16 @@
 | --- | --- |
 | [贡献指南](../CONTRIBUTING.md) | 项目结构、环境、构建、验证、问题报告与 PR |
 | [发布指南](RELEASING.md) | 三模块候选、正式签名、上传、审核与发布后验证 |
+| [2.0.0 验收记录](releases/2.0.0.md) | 三模块签名、公开仓库、设备和兼容性 |
 | [1.3.0 验收记录](releases/1.3.0.md) | 正式发布、三模块验证及本机发布方式 |
 | [1.2.0 验收记录](releases/1.2.0.md) | 发布结果、CI 矩阵、产物摘要及覆盖限制 |
 | [1.1.0 发布归档](releases/1.1.0.md) | 历史验收和正式发布证据，不作为当前操作步骤 |
 | [版本路线](ROADMAP.md) | 已交付范围与待评估方向 |
-| [2.0 设计与验收](design/2.0.0.md) | 公共契约、调度内核与分阶段验收，待发布 |
+| [2.0 设计与验收](design/2.0.0.md) | 公共契约、调度内核与分阶段验收 |
 | [1.3.0 设计约束](design/1.3.0.md) | 样式、Compose、动画、兼容要求与验收标准 |
 | [1.2.0 设计约束](design/1.2.0.md) | 设计取舍、兼容要求与验收标准 |
 
-使用库时安装 Maven Central 的正式 `1.3.0`。只有贡献源码、验证本地候选时才使用 `-PVERSION=2.0.0-SNAPSHOT`；不要把候选构建步骤当作应用接入步骤。正式发布及后续专项验证证据见 [1.3.0 记录](releases/1.3.0.md)。
+源码和 CI 候选使用 `-PVERSION=2.0.0-SNAPSHOT`。应用从 Maven Central 接入时使用正式版本 `2.0.0`。
 
 ## API 与架构
 
