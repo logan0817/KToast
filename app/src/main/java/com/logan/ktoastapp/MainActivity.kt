@@ -13,25 +13,18 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
-import com.logan.ktoast.KToast
-import com.logan.ktoast.KToastScope
-import com.logan.ktoast.debugShow
-import com.logan.ktoast.toast
-import com.logan.ktoast.toastHandle
-import com.logan.ktoast.toastDelayed
-import com.logan.ktoast.runtime.KToastContentFactory
-import com.logan.ktoast.runtime.KToastDisplayMode
+import com.logan.ktoast.*
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 import com.logan.ktoastapp.databinding.ActivityMainBinding
 import kotlin.concurrent.thread
 
@@ -44,19 +37,20 @@ class MainActivity : AppCompatActivity() {
 
     private var _binding: ActivityMainBinding? = null
     private val binding get() = _binding!!
+    private var debugEnabled = false
     private val demoHandler = Handler(Looper.getMainLooper())
 
     // 模拟延时任务的句柄，用于测试取消
-    private var delayedTask: Runnable? = null
+    private var delayedTask: ToastHandle? = null
     private var delayedCancelCallback: Runnable? = null
-    private lateinit var pageToastScope: KToastScope
+    private lateinit var pageToastScope: ToastScope
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pageToastScope = KToastScope.create(this)
+        pageToastScope = ToastScope.create(this)
         _binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.switchDebug.isChecked = KToast.debugMode
+        binding.switchDebug.isChecked = debugEnabled
         setupInsets()
         setListeners()
         refreshDashboard()
@@ -89,110 +83,83 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnLong.setOnClickListener {
-            getString(R.string.demo_toast_long).toast(duration = Toast.LENGTH_LONG)
+            pageToastScope.show(R.string.demo_toast_long) { duration = 3500.milliseconds }
             recordAction(R.string.demo_long_toast, R.string.demo_guide_try_style)
         }
 
         binding.btnColor.setOnClickListener {
-            getString(R.string.demo_toast_color).toast {
-                backgroundColor = "#2196F3".toColorInt()
-                textColor = Color.WHITE
-                backgroundRadius = 50f
+            pageToastScope.show(R.string.demo_toast_color) {
+                style { backgroundColor = 0xFF1259A2.toInt(); textColor = Color.WHITE; cornerRadiusDp = 50f }
             }
             recordAction(R.string.demo_change_color, R.string.demo_guide_try_behavior)
         }
 
         binding.btnIcon.setOnClickListener {
-            getString(R.string.demo_toast_icon).toast {
-                icon = R.drawable.ktoast_ic_warning
-                iconColor = Color.YELLOW
-                iconSize = 32f
-            }
+            pageToastScope.warning(R.string.demo_toast_icon) { style { icon = R.drawable.ktoast_ic_warning; iconSizeDp = 28f } }
             recordAction(R.string.demo_icon_toast, R.string.demo_guide_try_behavior)
         }
 
         binding.btnShape.setOnClickListener {
-            getString(R.string.demo_toast_shape).toast {
-                backgroundRadius = 0f
-                paddingHorizontal = 40
-                paddingVertical = 20
-                backgroundColor = Color.DKGRAY
+            pageToastScope.show(R.string.demo_toast_shape) {
+                style { cornerRadiusDp = 0f; paddingHorizontalDp = 40f; paddingVerticalDp = 20f }
             }
             recordAction(R.string.demo_shape_toast, R.string.demo_guide_try_behavior)
         }
 
         binding.btnGravityTop.setOnClickListener {
-            getString(R.string.demo_toast_top).toast {
-                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                yOffset = 150
-            }
+            pageToastScope.info(R.string.demo_toast_top) { position = ToastPosition.TOP }
             recordAction(R.string.demo_top_toast, R.string.demo_guide_try_behavior)
         }
 
         binding.btnGravityCenter.setOnClickListener {
-            getString(R.string.demo_toast_center).toast {
-                gravity = Gravity.CENTER
-            }
+            pageToastScope.show(R.string.demo_toast_center) { position = ToastPosition.CENTER }
             recordAction(R.string.demo_center_toast, R.string.demo_guide_try_behavior)
         }
 
         binding.btnOffset.setOnClickListener {
-            getString(R.string.demo_toast_offset).toast {
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                xOffset = 100
-                backgroundColor = "#673AB7".toColorInt()
-            }
+            pageToastScope.show(R.string.demo_toast_offset) { offsetYDp = 80f; avoidIme = true }
             recordAction(R.string.demo_offset_toast, R.string.demo_guide_try_behavior)
         }
 
         binding.btnAnimSlow.setOnClickListener {
-            getString(R.string.demo_toast_slow_animation).toast {
-                animationDuration = 800L
+            val upload = pageToastScope.loading(R.string.demo_toast_slow_animation)
+            for (percent in 10..100 step 10) {
+                demoHandler.postDelayed({ upload.progress(percent) }, 300L + percent * 24L)
             }
+            demoHandler.postDelayed({ upload.success(R.string.demo_upload_done) }, 3000L)
             recordAction(R.string.demo_slow_animation, R.string.demo_guide_try_system)
         }
 
         binding.btnInteractive.setOnClickListener {
-            getString(R.string.demo_toast_interactive).toast(duration = Toast.LENGTH_LONG) {
-                cancelOnTouch = true
-                backgroundColor = Color.MAGENTA
+            val page = pageToastScope
+            page.showView(getString(R.string.demo_toast_interactive), {
+                interactive = true
+                group = "dismiss"
+                duration = 5.seconds
+            }) { context ->
+                android.widget.Button(context).apply {
+                    setText(R.string.demo_toast_interactive)
+                    setOnClickListener { page.cancelGroup("dismiss") }
+                }
             }
             recordAction(R.string.demo_interactive_toast, R.string.demo_guide_try_system)
         }
 
         binding.btnThread.setOnClickListener {
-            thread {
-                Thread.sleep(500)
-                getString(R.string.demo_toast_thread).toast()
-            }
+            val page = pageToastScope
+            thread { page.info(R.string.demo_toast_thread) { delay = 500.milliseconds } }
             recordAction(R.string.demo_thread_toast, R.string.demo_guide_try_system)
         }
 
         binding.btnQueueMode.setOnClickListener {
-            listOf(
-                getString(R.string.demo_toast_queue_1),
-                getString(R.string.demo_toast_queue_2),
-                getString(R.string.demo_toast_queue_3)
-            ).forEach { message ->
-                message.toastHandle(
-                    duration = Toast.LENGTH_SHORT,
-                    behavior = {
-                        displayMode = KToastDisplayMode.QUEUE
-                        groupKey = "queue-demo"
-                    }
-                )
-            }
+            listOf(R.string.demo_toast_queue_1, R.string.demo_toast_queue_2, R.string.demo_toast_queue_3)
+                .forEach { pageToastScope.show(it) { delivery = Delivery.Queue; group = "queue-demo" } }
             recordAction(R.string.demo_queue_mode, R.string.demo_guide_try_system)
         }
 
         binding.btnIgnoreDuplicate.setOnClickListener {
             repeat(3) {
-                getString(R.string.demo_toast_ignore_duplicate).toastHandle(
-                    behavior = {
-                        displayMode = KToastDisplayMode.IGNORE_IF_SAME
-                        windowMillis = 1_500L
-                    }
-                )
+                pageToastScope.show(R.string.demo_toast_ignore_duplicate) { delivery = Delivery.Dedupe(1500.milliseconds) }
             }
             recordAction(R.string.demo_ignore_duplicate, R.string.demo_guide_try_system)
         }
@@ -208,24 +175,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnCancelGroup.setOnClickListener {
-            listOf(
-                getString(R.string.demo_toast_upload_queue_1),
-                getString(R.string.demo_toast_upload_queue_2),
-                getString(R.string.demo_toast_upload_queue_3)
-            ).forEach { message ->
-                message.toastHandle(
-                    duration = Toast.LENGTH_LONG,
-                    behavior = {
-                        displayMode = KToastDisplayMode.QUEUE
-                        groupKey = "upload-demo"
-                    }
-                )
-            }
+            val page = pageToastScope
+            listOf(R.string.demo_toast_upload_queue_1, R.string.demo_toast_upload_queue_2, R.string.demo_toast_upload_queue_3)
+                .forEach { page.show(it) { delivery = Delivery.Queue; group = "upload" } }
             demoHandler.postDelayed({
-                KToast.cancelGroup("upload-demo")
-                getString(R.string.demo_toast_cancel_group_result).toast()
-                recordAction(R.string.demo_cancel_group, R.string.demo_guide_try_system)
-            }, 1_200L)
+                page.cancelGroup("upload")
+                page.info(R.string.demo_toast_cancel_group_result)
+            }, 1000L)
+            recordAction(R.string.demo_cancel_group, R.string.demo_guide_try_behavior)
         }
 
         binding.btnRequestPermission.setOnClickListener {
@@ -239,7 +196,7 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnBackgrounStatus.setOnClickListener {
             if (areNotificationsEnabled()) {
-                getString(R.string.demo_toast_background_warning).toastWarning()
+                pageToastScope.warning(R.string.demo_toast_background_warning)
                 demoHandler.postDelayed({
                     moveTaskToBack(true)
                     demoHandler.postDelayed({
@@ -248,28 +205,27 @@ class MainActivity : AppCompatActivity() {
                 }, BACKGROUND_DEMO_DELAY_MS)
                 recordAction(R.string.demo_action_background_demo, R.string.demo_guide_try_wrapper)
             } else {
-                getString(R.string.demo_toast_background_permission_off).toastError()
+                pageToastScope.error(R.string.demo_toast_background_permission_off)
                 recordAction(R.string.demo_action_permission_checked, R.string.demo_guide_try_system)
             }
         }
 
         binding.btnDelayed.setOnClickListener {
-            pageToastScope.showDelayed(getString(R.string.demo_toast_delayed), 2000L)
+            pageToastScope.show(R.string.demo_toast_delayed) { delay = 2.seconds }
             recordAction(R.string.demo_delayed_toast, R.string.demo_cancel_group)
         }
 
         binding.btnDelayedCancel.setOnClickListener {
             clearDelayedCancelDemo()
-            val task = getString(R.string.demo_toast_delayed_cancel_pending).toastDelayed(3000L)
-                ?: return@setOnClickListener
+            val task = pageToastScope.show(R.string.demo_toast_delayed_cancel_pending) { delay = 3.seconds }
             delayedTask = task
 
             val callback = Runnable {
                 if (delayedTask !== task) return@Runnable
-                KToast.cancelDelayed(task)
+                if (!task.cancel()) return@Runnable
                 delayedTask = null
                 delayedCancelCallback = null
-                getString(R.string.demo_toast_delayed_cancel_success).toast()
+                pageToastScope.success(R.string.demo_toast_delayed_cancel_success)
                 recordAction(R.string.demo_delayed_cancel, R.string.demo_guide_try_system)
             }
             delayedCancelCallback = callback
@@ -277,7 +233,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.switchDebug.setOnCheckedChangeListener { _, isChecked ->
-            KToast.debugMode = isChecked
+            debugEnabled = isChecked
             recordAction(
                 if (isChecked) R.string.demo_action_debug_toggle_on else R.string.demo_action_debug_toggle_off,
                 if (areNotificationsEnabled()) R.string.demo_guide_try_wrapper else R.string.demo_guide_try_system
@@ -285,30 +241,31 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnDebugShow.setOnClickListener {
-            getString(R.string.demo_toast_debug).debugShow()
+            if (debugEnabled) pageToastScope.info(R.string.demo_toast_debug)
             recordAction(R.string.demo_debug_show, R.string.demo_guide_try_wrapper)
         }
 
         binding.btnJava.setOnClickListener {
-            KToast.show(getString(R.string.demo_toast_java), Toast.LENGTH_SHORT)
+            JavaDemo.show(pageToastScope)
             recordAction(R.string.demo_java_usage, R.string.demo_guide_try_wrapper)
         }
 
         binding.btnAppExtSuccess.setOnClickListener {
-            getString(R.string.demo_toast_app_success).toastSuccess()
+            pageToastScope.success(R.string.demo_toast_app_success)
             recordAction(R.string.demo_app_success, R.string.demo_guide_try_wrapper)
         }
         binding.btnAppExtError.setOnClickListener {
-            getString(R.string.demo_toast_app_error).toastError()
+            pageToastScope.error(R.string.demo_toast_app_error)
             recordAction(R.string.demo_app_error, R.string.demo_guide_try_wrapper)
         }
         binding.btnAppExtWarning.setOnClickListener {
-            getString(R.string.demo_toast_app_warning).toastWarning()
+            pageToastScope.warning(R.string.demo_toast_app_warning)
             recordAction(R.string.demo_app_warning, R.string.demo_guide_try_wrapper)
         }
         binding.btnCancelAll.setOnClickListener {
             clearDelayedCancelDemo()
-            KToast.cancel()
+            pageToastScope.cancelAll()
+            KToast.cancelAll()
             demoHandler.removeCallbacksAndMessages(null)
             recordAction(R.string.demo_action_cancel_all, R.string.demo_guide_try_smoke)
         }
@@ -325,71 +282,57 @@ class MainActivity : AppCompatActivity() {
     private fun clearDelayedCancelDemo() {
         delayedCancelCallback?.let(demoHandler::removeCallbacks)
         delayedCancelCallback = null
-        KToast.cancelDelayed(delayedTask)
+        delayedTask?.cancel()
         delayedTask = null
     }
 
     private fun showCodeContentFactoryToast() {
-        getString(R.string.demo_toast_custom_factory_code).toastHandle {
-            borderColor = Color.WHITE
-            borderWidth = 1
-            minWidth = 220
-            minHeight = 64
-            maxWidthRatio = 0.9f
-            contentDescription = getString(R.string.demo_toast_custom_factory_code_desc)
-            contentFactory = KToastContentFactory { context, message, config ->
-                val density = context.resources.displayMetrics.density
-                LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    background = GradientDrawable().apply {
-                        setColor(config.backgroundColor)
-                        cornerRadius = 20f * density
-                        setStroke((config.borderWidth * density).toInt(), config.borderColor ?: Color.WHITE)
-                    }
-                    setPadding(
-                        (20 * density).toInt(),
-                        (14 * density).toInt(),
-                        (20 * density).toInt(),
-                        (14 * density).toInt()
-                    )
-                    addView(TextView(context).apply {
-                        text = context.getString(R.string.demo_toast_custom_factory_code_title)
-                        textSize = 12f
-                        setTextColor("#FFE082".toColorInt())
-                    })
-                    addView(TextView(context).apply {
-                        text = message
-                        textSize = config.textSize
-                        setTextColor(config.textColor)
-                    })
+        val message = getString(R.string.demo_toast_custom_factory_code)
+        pageToastScope.showView(getString(R.string.demo_toast_custom_factory_code_desc)) { context ->
+            val density = context.resources.displayMetrics.density
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable().apply {
+                    setColor(0xFF232B38.toInt())
+                    cornerRadius = 20f * density
+                    setStroke(density.toInt(), Color.WHITE)
                 }
+                setPadding(
+                    (20 * density).toInt(),
+                    (14 * density).toInt(),
+                    (20 * density).toInt(),
+                    (14 * density).toInt()
+                )
+                addView(TextView(context).apply {
+                    text = context.getString(R.string.demo_toast_custom_factory_code_title)
+                    textSize = 12f
+                    setTextColor("#FFE082".toColorInt())
+                })
+                addView(TextView(context).apply {
+                    text = message
+                    textSize = 15f
+                    setTextColor(Color.WHITE)
+                })
             }
         }
     }
 
     private fun showXmlContentFactoryToast() {
-        getString(R.string.demo_toast_custom_factory_xml).toastHandle {
-            borderColor = Color.WHITE
-            borderWidth = 1
-            minWidth = 220
-            minHeight = 64
-            maxWidthRatio = 0.9f
-            contentDescription = getString(R.string.demo_toast_custom_factory_xml_desc)
-            contentFactory = KToastContentFactory { context, message, config ->
-                LayoutInflater.from(context)
-                    .inflate(R.layout.view_demo_toast_content, FrameLayout(context), false)
-                    .apply {
-                        backgroundTintList = ColorStateList.valueOf(config.backgroundColor)
-                        findViewById<TextView>(R.id.tvToastTitle).apply {
-                            text = context.getString(R.string.demo_toast_custom_factory_xml_title)
-                        }
-                        findViewById<TextView>(R.id.tvToastMessage).apply {
-                            text = message
-                            textSize = config.textSize
-                            setTextColor(config.textColor)
-                        }
+        val message = getString(R.string.demo_toast_custom_factory_xml)
+        pageToastScope.showView(getString(R.string.demo_toast_custom_factory_xml_desc)) { context ->
+            LayoutInflater.from(context)
+                .inflate(R.layout.view_demo_toast_content, FrameLayout(context), false)
+                .apply {
+                    backgroundTintList = ColorStateList.valueOf(0xFF232B38.toInt())
+                    findViewById<TextView>(R.id.tvToastTitle).apply {
+                        text = context.getString(R.string.demo_toast_custom_factory_xml_title)
                     }
-            }
+                    findViewById<TextView>(R.id.tvToastMessage).apply {
+                        text = message
+                        textSize = 15f
+                        setTextColor(Color.WHITE)
+                    }
+                }
         }
     }
 
@@ -464,7 +407,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshDashboard() {
         val permissionEnabled = areNotificationsEnabled()
-        val debugEnabled = KToast.debugMode
         renderDashboard(
             permissionEnabled = permissionEnabled,
             debugEnabled = debugEnabled,
@@ -476,7 +418,7 @@ class MainActivity : AppCompatActivity() {
     private fun recordAction(actionRes: Int, guideRes: Int) {
         renderDashboard(
             permissionEnabled = areNotificationsEnabled(),
-            debugEnabled = KToast.debugMode,
+            debugEnabled = debugEnabled,
             lastActionRes = actionRes,
             guideRes = guideRes
         )

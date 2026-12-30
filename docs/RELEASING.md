@@ -1,6 +1,6 @@
 # 发布指南
 
-当前正式版本为 **1.3.0**，三个模块已发布并完成公开仓库与真实消费者验收，见 [1.3.0 记录](releases/1.3.0.md)。本页维护已验证的本机 GPG/agent 与 Central USER_MANAGED 流程。当前准备 **1.3.1（待发布）**，源码与 CI 候选使用 `1.3.1-SNAPSHOT`；下述正式签名和上传命令以 1.3.1 为目标，只有完成发布门槛并取得对应授权后才能执行。**1.3.0 坐标已发布，禁止重复上传或 publish。**历史证据见 [1.2.0](releases/1.2.0.md)和 [1.1.0](releases/1.1.0.md)。
+当前正式版本为 **1.3.0**，三个模块已发布并完成公开仓库与真实消费者验收，见 [1.3.0 记录](releases/1.3.0.md)。本页维护已验证的本机 GPG/agent 与 Central USER_MANAGED 流程。三模块与 Demo 的默认版本为 `2.0.0`，Demo versionCode 为 `10`。本地及 CI 候选须显式指定 `-PVERSION=2.0.0-SNAPSHOT`。下方按 2.0.0 说明发布前准备和后续操作。禁止用 1.x 坐标发布当前源码。历史证据见 [1.2.0](releases/1.2.0.md)和 [1.1.0](releases/1.1.0.md)。
 
 1.3.0 已同批发布 `io.github.logan0817:ktoast`、`ktoast-lifecycle` 与 `ktoast-compose`。扩展传递依赖同版下层模块，不允许混用不匹配版本。操作前先确认本次具体目标；提交、推送、PR、合并、Central 上传、正式发布、标签和 GitHub Release 分别按授权执行。
 
@@ -21,7 +21,7 @@
 
 - 候选代码完成审查，公共 API、默认行为、依赖与兼容边界明确。
 - 最终合并后的 main CI 通过；候选分支 CI 不能直接写成合并后 CI。合并改变实现或制品输入时重新验证。
-- 核心/生命周期 JVM、三库 Lint、三模块候选产物、冻结 Java/Kotlin 字节码、独立源码消费者及 R8 通过；设备结果与同批输入 SHA 对应。
+- 核心/生命周期 JVM、三库 Lint、三模块候选产物、独立 Java/Kotlin JVM 调用、独立源码消费者及 R8 通过；设备结果与同批输入 SHA 对应。
 - README 中英文、使用文档、CHANGELOG、版本号和 Demo 状态一致，明确未覆盖场景。
 - 正式产物使用明确选定的发布密钥，签名、公钥、POM、metadata、源码、API 文档和校验和全部验收；正式报告绑定干净提交。
 - Central 上传返回的唯一 deployment ID、远端状态和实际下载字节核对完成，再执行独立的正式发布步骤。
@@ -33,16 +33,16 @@
 使用 [贡献指南](../CONTRIBUTING.md#开发环境)约定的已有 JDK、SDK、Wrapper 和缓存，不需要 `clean`：
 
 ```bash
-./gradlew verifyReleaseCandidate :app:assembleDebug :app:assembleDebugAndroidTest -PVERSION=1.3.1-SNAPSHOT --console=plain
-./tools/compatibility/android-consumer/gradlew -p tools/compatibility/android-consumer assembleDebug assembleRelease -PktoastVersion=1.3.1-SNAPSHOT --console=plain
-./tools/compatibility/lifecycle-consumer/gradlew -p tools/compatibility/lifecycle-consumer assembleDebug assembleRelease -PktoastVersion=1.3.1-SNAPSHOT --console=plain
-./tools/compatibility/compose-consumer/gradlew -p tools/compatibility/compose-consumer assembleDebug assembleRelease -PktoastVersion=1.3.1-SNAPSHOT --console=plain
+./gradlew verifyReleaseCandidate :app:assembleDebug :app:assembleDebugAndroidTest -PVERSION=2.0.0-SNAPSHOT --console=plain
+./tools/compatibility/android-consumer/gradlew -p tools/compatibility/android-consumer assembleDebug assembleRelease -PktoastVersion=2.0.0-SNAPSHOT --console=plain
+./tools/compatibility/lifecycle-consumer/gradlew -p tools/compatibility/lifecycle-consumer assembleDebug assembleRelease -PktoastVersion=2.0.0-SNAPSHOT --console=plain
+./tools/compatibility/compose-consumer/gradlew -p tools/compatibility/compose-consumer assembleDebug assembleRelease -PktoastVersion=2.0.0-SNAPSHOT --console=plain
 python3 -B tools/verify_binary_consumers.py --java-home "$JAVA_HOME" --sdk "$ANDROID_HOME" --gradle-home "$HOME/.gradle"
 ```
 
-`verifyReleaseCandidate` 聚合核心/生命周期 JVM、三库 Lint、Python 工具和三模块候选产物。消费者构建、冻结字节码和设备运行仍需独立执行。候选仓库为 `build/candidate-repository`，默认不签名且只接受 SNAPSHOT。
+`verifyReleaseCandidate` 聚合核心/生命周期 JVM、三库 Lint、Python 工具和三模块候选产物。消费者构建、JVM 调用和设备运行仍需独立执行。候选仓库为 `build/candidate-repository`，默认不签名且只接受 SNAPSHOT。
 
-报告使用 `build/reports/compatibility/ktoast-candidate.json` 与 `ktoast-lifecycle-candidate.json`、`ktoast-compose-candidate.json`，不使用历史单模块 `candidate.json` 认证当前候选。验证包含 AAR、POM、Gradle metadata、sources、真实 Dokka HTML，以及正式 1.0.5/1.1.0/1.2.0 API 基线、已发布 1.3.0 精确增量及待发布 1.3.1 精确增量清单。
+报告使用 `build/reports/compatibility/ktoast-candidate.json` 与 `ktoast-lifecycle-candidate.json`、`ktoast-compose-candidate.json`，不使用历史单模块 `candidate.json` 认证当前候选。验证包含 AAR、POM、Gradle metadata、sources、真实 Dokka HTML，以及三份 2.0 JVM 接口基线。1.x 清单只作历史记录。
 
 发布工具或签名配置变化时，另行运行真实 Gradle 回归，不在外层 Gradle 任务内嵌套启动：
 
@@ -58,7 +58,7 @@ python3 -B tools/verify_central_service.py -- ./gradlew
 
 [Candidate device matrix](https://github.com/logan0817/KToast/actions/workflows/device-matrix.yml) 在构建任务生成同一批 Demo、测试、三个 R8 消费者 APK 和三份 AAR，再由 API 21、30、31、35、36 的设备任务消费。手动触发时明确选择待验收分支，并核对实际运行提交。
 
-构建任务同时检查 Demo 和三个库的 Lint。专用云端设备关闭窗口和 Activity 转场（`window_animation_scale=0`、`transition_animation_scale=0`），避免 API 35 的残留系统转场层让页面 Surface 透明、输入层拒绝焦点；保留 `animator_duration_scale=1`，逐帧回弹边界用例必须观察真实 Animator 帧。矩阵入口在专用模拟器身份核验后写入并回读这三项配置，不一致即失败；不应用到日常真机。本机仅真机调试的约束不影响已授权的云端专用设备矩阵。
+构建任务同时检查 Demo 和三个库的 Lint。专用云端设备关闭窗口和 Activity 转场（`window_animation_scale=0`、`transition_animation_scale=0`），避免 API 35 的残留系统转场层让页面 Surface 透明、输入层拒绝焦点；保留 `animator_duration_scale=1`，让应用内动画按真实时长运行。矩阵入口在专用模拟器身份核验后写入并回读这三项配置，不一致即失败；不应用到日常真机。本机仅真机调试的约束不影响已授权的云端专用设备矩阵。
 
 构建任务用临时 SDK 视图仅暴露既定平台 31/36，其余构建工具通过符号链接复用 hosted 镜像已有安装。这样镜像额外预装的平台不会改变 `OldTargetApi` 检查阈值；保持项目 SDK 基线和 Lint 规则，不删除镜像 SDK。设备任务仍独立运行完整五档矩阵。
 
@@ -68,7 +68,7 @@ python3 -B tools/verify_central_service.py -- ./gradlew
 
 缓存复用依赖、Wrapper 分发包、编译脚本和依赖转换结果，排除 `caches/build-cache-*` 与 `caches/keyrings`；不缓存项目构建目录（含候选仓库、受测 APK/AAR 与报告）、用户 `gradle.properties`、签名资料或其他本机配置。不开启配置缓存、Build Scan 发布或依赖图上传。依赖缓存可能包含此前解析的 SNAPSHOT，消费者保持 `cacheChangingModulesFor 0`，每次重新解析，并核对 Debug/Release 实际解析 AAR 与本轮三模块 AAR 的 SHA-256。缓存命中不能作为候选或设备验收证据。
 
-构建任务按依赖顺序展示候选/JVM/Lint/工具回归、签名与 Central 配置回归、核心消费者、生命周期消费者、Compose 消费者、旧 Java/Kotlin 字节码检查、矩阵输入准备七个步骤；原命令及失败即停止行为保留。它们仍属于一个构建任务，共享工作区与 Gradle 缓存，设备任务只消费同批输入，不重复构建。签名和 Central 回归只检查配置及本地隔离服务，不执行正式签名或真实上传。
+构建任务按依赖顺序展示候选/JVM/Lint/工具回归、签名与 Central 配置回归、核心消费者、生命周期消费者、Compose 消费者、独立 2.0 Java/Kotlin 编译与执行、矩阵输入准备七个步骤；原命令及失败即停止行为保留。它们仍属于一个构建任务，共享工作区与 Gradle 缓存，设备任务只消费同批输入，不重复构建。签名和 Central 回归只检查配置及本地隔离服务，不执行正式签名或真实上传。
 
 第 30/31 轮验证冷缓存与 main 保存路径，第 32 轮 PR 和合并后第 33 轮 main 又独立验证了缓存命中路径，详见 [1.2.0 验收记录](releases/1.2.0.md#正式版本提交与缓存命中验收第-3233-轮)。第 32/33 轮各恢复九个条目、约 1.28 GB 压缩数据，恢复步骤分别为 14/11 秒；PR 只读，main 收尾保存步骤 10 秒并成功保存四个新增条目。两轮五个设备在构建结束后 2～3 秒启动，JVM、Lint 和本轮产物检查实际执行，历史报告未替代本轮结果。
 
@@ -97,11 +97,25 @@ Actions 的输入、构建报告、逐 API 报告及 `platform-fixtures-api-35` 
 
 专项开始前要求启动完成、有效窗口焦点且无锁屏或 ANR 焦点。恢复阶段用例和 Activity 已结束，只要求系统框架启动完成、窗口服务快照有效，再逐项核对原设置、整组 overlay 和 adb 身份；不以存在前台 Activity 作为设置恢复条件。两阶段窗口快照均保留，恢复错误另存系统诊断。
 
+Android 15 的 [SettingsState](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/packages/SettingsProvider/src/com/android/providers/settings/SettingsState.java#1278) 异步保存设置。每次停止 zygote 前预留 2 秒写入时间，重启后再验收。首次重启时，`startup.globalSettings` 必须与五项全局配置一致。恢复时分别保存即时回读和重启后的实测值，`restoration.postRestartSettings` 与 `restoration.postRestartOverlays` 必须逐项匹配初始快照，原先不存在的键也须保持缺失。旧报告缺少重启后实测值时无法通过新版离线复核。
+
+API 35 的专项与常规任务均使用四核 Pixel 5 配置，分别使用 x86_64 AOSP 与 Google APIs 镜像。专项只停止并启动 zygote，让 system_server 重新加载自由窗口配置，保留图形合成服务。启动与恢复时分别核对 system_server 新旧进程号。专项在系统框架重启后等待窗口焦点，只在锁屏时请求一次解锁。若启动失败，先保存 `startup-failure/` 再恢复环境。若 `adb root` 或 `adb unroot` 时连接提前关闭，重连后必须回读 UID。重启系统框架前须确认 UID 为 0，恢复时须匹配原 UID。八项测试与恢复检查均通过才可验收。
+
+### 复查已有专项结果
+
+专项执行结束会重新读取报告、原始 Runner 输出及本地八份产物。准备发布前可再次离线复查。API 参数应与报告一致。此命令不连接设备，不写入证据。
+
+~~~bash
+python3 -B tools/run_platform_fixtures.py --api 35 --verify-only
+~~~
+
+即使旧报告标记为通过，只要当前文件、输入清单、报告中任一摘要不同，就需重新确认构建输入并在专用模拟器上执行相应专项。只更新输入清单无法更新测试证据。该检查覆盖本地专项，不涵盖常规设备矩阵和正式签名。
+
 ## 正式版本与本地签名
 
 批准本次发布范围后，核对 `gradle.properties` 的 `VERSION`、`APP_VERSION_NAME`、`APP_VERSION_CODE`，同步 CHANGELOG；正式仓库确认上线前，README 不提前宣称新坐标已可安装。兼容基线独立于版本配置，不能随版本号自动覆盖。
 
-下面命令对应待发布的 `1.3.1`；执行前核对该版本仍未发布、最终提交及对应授权，不得向已发布坐标重复上传。执行本地准备不等于授权上传或正式发布。签名默认关闭；两种模式均要求 `--no-configuration-cache`，不使用公开 build scan 或调试日志保存签名环境。
+下面命令以 `2.0.0` 为例。正式准备前，先执行 `python3 -B tools/verify_central_staging.py --check-source` 检查当前提交和工作区。核对目标坐标尚未发布、最终提交和本次授权。执行本地准备不等于授权上传或正式发布。签名默认关闭；两种模式均要求 `--no-configuration-cache`，不使用公开 build scan 或调试日志保存签名环境。
 
 ### 本机 GPG 模式
 
@@ -116,10 +130,10 @@ signing.gnupg.keyName=<40 或 64 位完整十六进制指纹>
 公钥文件必须来自已确认的发布密钥，并独立核对指纹，不从待验签名推导“期望指纹”。设置 `KTOAST_PUBLIC_KEY_FILE` 为本机公钥文件路径，再执行本地准备：
 
 ```bash
-./gradlew prepareCentralBundle -PVERSION=1.3.1 -PsignPublication=true -PsigningMode=gpg -PcentralPublicKeyFile="$KTOAST_PUBLIC_KEY_FILE" --no-configuration-cache --console=plain
+./gradlew prepareCentralBundle -PVERSION=2.0.0 -PsignPublication=true -PsigningMode=gpg -PcentralPublicKeyFile="$KTOAST_PUBLIC_KEY_FILE" --no-configuration-cache --console=plain
 ```
 
-根任务同时生成三个模块的 Staging publication，再校验 `build/central/ktoast-1.3.1.zip` 与相邻 `.report.json`。三模块共 **15 类制品、15 份签名、90 个 ZIP 文件**：AAR、sources、javadoc、POM、module 各自有签名及四种制品校验和。ZIP 不含密钥、公钥、报告或 `maven-metadata.xml`。
+根任务同时生成三个模块的 Staging publication，再校验 `build/central/ktoast-2.0.0.zip` 与相邻 `.report.json`。三模块共 **15 类制品、15 份签名、90 个 ZIP 文件**：AAR、sources、javadoc、POM、module 各自有签名及四种制品校验和。ZIP 不含密钥、公钥、报告或 `maven-metadata.xml`。
 
 ### 受控内存签名
 
@@ -129,7 +143,7 @@ signing.gnupg.keyName=<40 或 64 位完整十六进制指纹>
 
 验收工具验证三个模块的当前源码、API、依赖、真实文档、签名指纹与校验和。报告必须 `rehearsal=false`、`source.dirty=false`，且提交、版本和逐文件摘要与本次包一致；源码编辑期间的预验报告不能用于上传。
 
-用同版 Staging 运行三个消费者，分别在前述构建命令中传入 `-PktoastPublication=staging -PktoastVersion=1.3.1`。核对两变体解析的 AAR 与已验收候选关系，完成相应 R8 设备验证。SNAPSHOT 与正式版本的文档标签、POM 和 metadata 可能不同，需解释差异，不能仅凭版本号认定相同。
+用同版 Staging 运行三个消费者，分别在前述构建命令中传入 `-PktoastPublication=staging -PktoastVersion=2.0.0`。核对两变体解析的 AAR 与已验收候选关系，完成相应 R8 设备验证。SNAPSHOT 与正式版本的文档标签、POM 和 metadata 可能不同，需解释差异，不能仅凭版本号认定相同。
 
 隔离测试密钥演练使用 `tools/prepare_central_bundle.py --artifacts ktoast ktoast-lifecycle ktoast-compose`、`--rehearsal` 及 `-TEST-KEY.zip` 名称；测试包禁止上传。演练后恢复 SNAPSHOT Candidate，再验证候选消费者，避免 Staging 覆盖的 publication 元数据被混用。
 
@@ -140,10 +154,10 @@ signing.gnupg.keyName=<40 或 64 位完整十六进制指纹>
 唯一上传入口是根任务：
 
 ```bash
-./gradlew :publishToMavenCentral -PVERSION=1.3.1 -PsignPublication=true -PsigningMode=gpg -PcentralPublicKeyFile="$KTOAST_PUBLIC_KEY_FILE" --no-configuration-cache --console=plain
+./gradlew :publishToMavenCentral -PVERSION=2.0.0 -PsignPublication=true -PsigningMode=gpg -PcentralPublicKeyFile="$KTOAST_PUBLIC_KEY_FILE" --no-configuration-cache --console=plain
 ```
 
-本命令会执行外部上传，仅在授权后运行。批次名为 `io.github.logan0817-KToast-1.3.1`，包含三个模块，固定 **USER_MANAGED**，不会自动正式发布。
+本命令会执行外部上传，仅在授权后运行。批次名为 `io.github.logan0817-KToast-2.0.0`，包含三个模块，固定 **USER_MANAGED**，不会自动正式发布。
 
 根入口先检查环境，再生成、验收签名 ZIP，校对插件本地 staging 与冻结包的全部 90 文件并再次验签。插件为签名派生的 60 份校验和只有在全部验证后才从插件临时目录规范化移除，实际传输集合与冻结包一致。缺项、未知文件、字节差异、演练包和脏源码均拒绝。
 
@@ -157,8 +171,8 @@ signing.gnupg.keyName=<40 或 64 位完整十六进制指纹>
 
 ```bash
 python3 -B tools/verify_central_deployment.py \
-  --bundle build/central/ktoast-1.3.1.zip \
-  --bundle-report build/central/ktoast-1.3.1.report.json \
+  --bundle build/central/ktoast-2.0.0.zip \
+  --bundle-report build/central/ktoast-2.0.0.report.json \
   --deployment-id "$KTOAST_DEPLOYMENT_ID" \
   --status "build/central/$KTOAST_DEPLOYMENT_ID/status.json" \
   --downloads "build/central/$KTOAST_DEPLOYMENT_ID/artifacts" \
@@ -179,11 +193,11 @@ python3 -B tools/verify_central_deployment.py \
 
 ## 三模块入口与工具链
 
-当前源码元数据为待发布 `1.3.1`；正式可用版本仍为 `1.3.0`，历史验收不能替代本版设备与发布证据。本地候选统一使用 `verifyReleaseCandidate -PVERSION=1.3.1-SNAPSHOT`，新增 `verifyComposeCandidateArtifacts`。三个模块依次为 `ktoast`、`ktoast-lifecycle`、`ktoast-compose`，扩展与核心必须同版。
+2.0.0 尚未发布，验收范围见[第七阶段记录](design/2.0.0-p7.md)。1.x 的发布记录仅供历史对照。本地候选统一使用 `verifyReleaseCandidate -PVERSION=2.0.0-SNAPSHOT`，新增 `verifyComposeCandidateArtifacts`。三个模块依次为 `ktoast`、`ktoast-lifecycle`、`ktoast-compose`，扩展与核心必须同版。
 
 Compose 需要真实 sources/Dokka、AAR、POM/Gradle metadata、精确公开 API 和直接依赖检查，发布包不得漏掉任一模块。包验证按版本保留历史单/双模块规则；>=1.3 必须三模块。根上传入口与人工发布模式保持，候选生成与配置 dry-run 不触发上传。
 
-独立消费者包括 `tools/compatibility/compose-consumer`，执行 `assembleDebug assembleRelease -PktoastVersion=1.3.1-SNAPSHOT` 并比对三个实际解析 AAR。Compose 消费者使用现代工具链；旧核心/生命周期消费者保留 AGP 7.2.2 的验证意义，不要求它们编译 Compose。
+独立消费者包括 `tools/compatibility/compose-consumer`，执行 `assembleDebug assembleRelease -PktoastVersion=2.0.0-SNAPSHOT` 并比对三个实际解析 AAR。Compose 消费者使用现代工具链；旧核心/生命周期消费者保留 AGP 7.2.2 的验证意义，不要求它们编译 Compose。
 
 矩阵输入新增 Compose AAR 和 R8 APK，共八份受测产物；三个 R8 消费者分别核对本次新进程 PASS。当前工作流保留五个 API/必需检查、原始证据及缓存权限，增加新模块路径与同批产物。本地成功不代替另行授权后的 PR/main 云端验收，专用 fixture 与厂商真机分别记录。
 

@@ -1,0 +1,18 @@
+{
+  "artifact": "ktoast-lifecycle",
+  "classes": {
+    "com.logan.ktoast.lifecycle.ToastScopes": [
+      {
+        "declaration": "public final class com.logan.ktoast.lifecycle.ToastScopes {"
+      },
+      {
+        "declaration": "public static final com.logan.ktoast.ToastScope create(android.app.Activity, androidx.lifecycle.LifecycleOwner);",
+        "descriptor": "(Landroid/app/Activity;Landroidx/lifecycle/LifecycleOwner;)Lcom/logan/ktoast/ToastScope;"
+      },
+      {
+        "declaration": "public static final com.logan.ktoast.ToastScope create(android.app.Activity, androidx.lifecycle.LifecycleOwner, com.logan.ktoast.ToastTheme);",
+        "descriptor": "(Landroid/app/Activity;Landroidx/lifecycle/LifecycleOwner;Lcom/logan/ktoast/ToastTheme;)Lcom/logan/ktoast/ToastScope;"
+      }
+    ]
+  }
+}

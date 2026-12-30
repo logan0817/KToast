@@ -1,6 +1,6 @@
 # 排障指南
 
-安装与最小示例见 [README](README.md)，开发环境和本地候选构建见 [贡献指南](CONTRIBUTING.md)，签名与上传见 [发布指南](docs/RELEASING.md)。本页集中解释失败现象与诊断方法，当前正式版为 1.3.0，核心、可选生命周期与 Compose 扩展须使用匹配版本。
+安装与最小示例见 [README](README.md)，开发环境和本地候选构建见 [贡献指南](CONTRIBUTING.md)，签名与上传见 [发布指南](docs/RELEASING.md)。本页集中解释失败现象与诊断方法，当前正式版为 1.3.0，核心、可选生命周期与 Compose 扩展须使用匹配版本。 2.0 源码接入见[迁移指南](docs/MIGRATION_2.md)。
 
 ## 提示未显示或队列未推进
 
@@ -45,27 +45,27 @@ hide/show 或自定义路由若不改变 Owner 的 STARTED 状态，库不会自
 
 ## 候选与消费者不一致
 
-生成三模块候选后运行三个独立消费者，命令见[贡献指南](CONTRIBUTING.md#构建本地候选与消费者)。显式使用 `-PktoastVersion=1.3.1-SNAPSHOT`；`ktoastPublication` 仅接受 `candidate` 和 `staging`，两者都是仓库 `build/` 下的本地目录。
+生成三模块候选后运行三个独立消费者，命令见[贡献指南](CONTRIBUTING.md#构建本地候选与消费者)。显式使用 `-PktoastVersion=2.0.0-SNAPSHOT`；`ktoastPublication` 仅接受 `candidate` 和 `staging`，两者都是仓库 `build/` 下的本地目录。
 
 消费者 preBuild 分别核对 Debug 与 Release 实际 AAR SHA，不能只检查文件存在。Staging 构建会覆盖 publication 元数据；测试 SNAPSHOT 前重新生成 Candidate，不混用正式版本和 SNAPSHOT 报告。扩展必须和核心同版。
 
 AGP 7.2.2 的旧 Lint 可能输出 Kotlin metadata 1.9 与分析器期望 1.6 的诊断；JVM 1.8 消除了原高字节码警告，不代表该分析器获得完整支持。仅记录实际构建、运行与限制。
 
-候选报告按模块命名为 `ktoast-candidate.json`、`ktoast-lifecycle-candidate.json` 和 `ktoast-compose-candidate.json`。不要使用旧单模块 `candidate.json` 或其他版本的报告代替。正式 API 扫描、冻结字节码、源码消费者、R8 与设备分别验证，单项不能替代整体。
+候选报告按模块命名为 `ktoast-candidate.json`、`ktoast-lifecycle-candidate.json` 和 `ktoast-compose-candidate.json`。不要使用旧单模块 `candidate.json` 或其他版本的报告代替。2.0 API 基线、独立 Java/Kotlin 调用、源码消费者、R8 与设备分别验证，单项不能替代整体。
 
 ## 设备回归与专用场景
 
 在允许测试安装的专用设备上执行：
 
 ```bash
-./gradlew :app:connectedDebugAndroidTest -PVERSION=1.3.1-SNAPSHOT --console=plain
+./gradlew :app:connectedDebugAndroidTest -PVERSION=2.0.0-SNAPSHOT --console=plain
 ```
 
 测试会安装并启动 Demo，设备须解锁、允许前台 Activity 显示。构建通过不等于设备通过，结果应按 API、提交和产物分别记录。云端入口与报告核验见[设备矩阵](docs/RELEASING.md#云端设备矩阵)。普通矩阵不启用下述专用 fixture。
 
 云端工作流另有 API 35 的 `fixtures` 必需任务，通过 `tools/run_platform_fixtures.py` 顺序配置并运行八项专项（含新增的系统 Toast 和两项 Compose 时长回归）。它复用普通矩阵的本轮 APK，运行前核验八产物摘要和提交；结束后恢复设置及缺口 overlay 并重启系统框架回读。原始结果和恢复记录保存在 `platform-fixtures-api-35` 产物。测试跳过、未报告、失败或恢复失败均不能算专项通过。
 
-`KToastLifecycleTest` 与 `KToastScopeTest` 覆盖取消、重入、页面停止恢复、清理和窗口行为；`KToastRuntimePolicyDeviceTest` 与 `KToastLifecycleOwnerTest` 覆盖本版容量、过期、延时转移、Owner 门禁和 View 重建。缺少 fixture 的明确跳过不计成功；SDK 过滤未报告与显式跳过分开记录。
+`KToastV2ScopeTest` 覆盖页面停止恢复、独立 Owner 和 Fragment View 重建。`KToastV2GlobalTest`、`KToastV2WindowTest` 和 `KToastV2LoadingTest` 分别覆盖系统降级、宿主窗口与加载状态转换。缺少专项配置时的显式跳过与 SDK 过滤未报告分开记录，均不计入通过数。
 
 `KToastPlatformTest` 的输入法测试只在 API 30+ 执行，无障碍推荐时长测试只在 API 29+ 执行。后者需要专用测试模拟器把 accessibility_non_interactive_ui_timeout_ms 设为 10000，并给 AndroidJUnitRunner 传入 `-e accessibilityTimeoutFixture true`；缺少该参数时明确跳过，不能计为通过。不要修改使用者日常设备的无障碍设置。测试完成后移除专用模拟器设置或销毁该模拟器。
 
@@ -73,9 +73,9 @@ AGP 7.2.2 的旧 Lint 可能输出 Kotlin metadata 1.9 与分析器期望 1.6 �
 
 系统 Toast 专项 `extendedSystemToastRemainsCancelableUntilPlatformDismissal` 在 API 30+ 复用非交互 10000ms 配置，验证超过原短时长后句柄仍可取消。`KToastComposeAccessibilityTest` 的两项回归复用交互 10000ms 配置，验证显式声明的 Compose 操作采用交互时长、可执行语义点击且取消释放 Composition，纯 Compose 文字仍按普通时长结束。
 
-`KToastWindowTest` 在 API 30+ 验证显示期间 START 随宿主 RTL/LTR 切换定位，以及底部提示在输入法出现后移动到键盘上方。输入法场景必须显式使用底部 Gravity，不能沿用 Demo 的全局居中样式后仅断言“未重叠”，否则可能没有真正验证避让逻辑。宿主与提示子窗口分别观察绘制，避免只在宿主绘制前读取尚未更新的子窗口位置；失败信息包含可见键盘、实际屏幕位置与请求定位参数。界面变化以实际窗口位置为准，不能把初次显示位置正确等同于动态适配正确。
+`KToastV2WindowTest.liveImeMovesExistingPanelAndKeepsEditorFocused` 在 API 30+ 验证输入法出现后原提示窗口上移，输入框仍持有焦点。排查时对照键盘边界和实际屏幕位置，检查移动前后的窗口与焦点。
 
-显示缺口测试需给 Runner 传入 `-e displayCutoutFixture true`，并在专用模拟器上启用非零顶部缺口；测试会检查真实 DisplayCutout，再验证极大负偏移也不会让整个内容越过安全区域。没有该参数时明确跳过。可先用 `adb -s <专用设备> shell cmd overlay list` 确认系统已有的 display.cutout.emulation.tall，再用 cmd overlay enable/disable 配置和恢复；不要在日常设备上修改显示设置，也不要把未启用缺口的普通屏幕结果计为此项通过。
+`KToastWindowTest` 的显示缺口测试需给 Runner 传入 `-e displayCutoutFixture true`，并在专用模拟器上启用非零顶部缺口；测试会检查真实 DisplayCutout，再验证极大负偏移也不会让整个内容越过安全区域。没有该参数时明确跳过。可先用 `adb -s <专用设备> shell cmd overlay list` 确认系统已有的 display.cutout.emulation.tall，再用 cmd overlay enable/disable 配置和恢复；不要在日常设备上修改显示设置，也不要把未启用缺口的普通屏幕结果计为此项通过。
 
 `KToastMultiWindowTest` 需要 API 30+，仅在支持自由窗口的专用模拟器启用 `-e multiWindowFixture true`，没有该参数时明确跳过。测试检查实际进入多窗口、宿主边界小于整屏且起点非零，再验证超大自定义内容的整体尺寸、安全坐标和任务调整大小后的作用域行为；不能用全屏测试替代。
 

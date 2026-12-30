@@ -1,5 +1,7 @@
 # KToast
 
+> This branch prepares **2.0.0** for release. It is not yet available on Maven Central. See the [2.0 migration guide](docs/MIGRATION_2.md) and [Demo](app/src/main/java/com/logan/ktoastapp). The instructions below cover 1.3.0 on Maven Central. Recompile clients when upgrading to 2.0.
+
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.logan0817/ktoast.svg)](https://central.sonatype.com/artifact/io.github.logan0817/ktoast)
 [![Android](https://img.shields.io/badge/Android-5.0%2B-green.svg)](https://developer.android.com/about/versions/android-5.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)

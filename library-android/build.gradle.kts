@@ -57,6 +57,7 @@ android {
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_1_8)
+        freeCompilerArgs.add("-Xjvm-default=all")
     }
 }
 
@@ -72,9 +73,14 @@ version = providers.gradleProperty("VERSION").get()
 val apiDocs = tasks.named<DokkaTask>("dokkaHtml") {
     moduleName.set(providers.gradleProperty("POM_NAME"))
     moduleVersion.set(project.version.toString())
-    outputDirectory.set(layout.buildDirectory.dir("docs/api"))
+    outputDirectory.set(layout.buildDirectory.dir("docs/api-v2"))
     dokkaSourceSets.configureEach {
         includes.from(rootProject.file("docs/API.md"))
+        // 跨模块桥接在 JVM 上可见，保留二进制检查，但不作为应用入口展示。
+        perPackageOption {
+            matchingRegex.set("com[.]logan[.]ktoast[.]internal(?:[.].*)?")
+            suppress.set(true)
+        }
         documentedVisibilities.set(setOf(org.jetbrains.dokka.DokkaConfiguration.Visibility.PUBLIC))
         // 发布包离线可读，避免生成文档时请求远程 JDK、Kotlin 或 Android 索引。
         noJdkLink.set(true)

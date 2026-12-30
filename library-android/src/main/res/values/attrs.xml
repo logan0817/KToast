@@ -21,16 +21,5 @@
         <attr name="kToastMinHeight" format="dimension" />
         <attr name="kToastBorderColor" format="color" />
         <attr name="kToastBorderWidth" format="dimension" />
-        <attr name="kToastGravity">
-            <flag name="top" value="0x30" />
-            <flag name="bottom" value="0x50" />
-            <flag name="start" value="0x00800003" />
-            <flag name="end" value="0x00800005" />
-            <flag name="center_vertical" value="0x10" />
-            <flag name="center_horizontal" value="0x01" />
-            <flag name="center" value="0x11" />
-        </attr>
-        <attr name="kToastXOffset" format="dimension" />
-        <attr name="kToastYOffset" format="dimension" />
     </declare-styleable>
 </resources>

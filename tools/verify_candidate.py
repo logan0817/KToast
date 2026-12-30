@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""检查本地候选的旧 JVM API、字节码目标、AAR 元数据及发布依赖，输出可追溯报告。"""
+"""检查本地候选的2.0 JVM API、字节码目标、AAR 元数据及发布依赖，输出可追溯报告。"""
 
 import argparse
 import hashlib
@@ -30,7 +30,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def inspect_api_docs(javadoc, artifact="ktoast"):
+def inspect_api_docs(javadoc, artifact="ktoast", version="2.0.0"):
     """文档包必须包含真实首页和关键公开 API 页面，拒绝空包或占位包。"""
     with ZipFile(javadoc) as archive:
         names = archive.namelist()
@@ -51,6 +51,19 @@ def inspect_api_docs(javadoc, artifact="ktoast"):
             "com.logan.ktoast.compose/remember-k-toast-scope.html",
             "com.logan.ktoast.compose/-k-toast-content.html",
         )
+        if version.startswith("2."):
+            pages = {
+                "ktoast": tuple("com.logan.ktoast/-" + name + "/index.html" for name in (
+                    "k-toast", "toast-sender", "toast-scope", "toast-handle", "loading-handle", "toast-spec",
+                    "toast-theme", "toast-preset", "toast-view-factory", "toast-result", "delivery")),
+                "ktoast-lifecycle": ("com.logan.ktoast.lifecycle/toast-scope.html",),
+                "ktoast-compose": ("com.logan.ktoast.compose/-compose-toast-scope/index.html",
+                                   "com.logan.ktoast.compose/remember-toast-scope.html",
+                                   "com.logan.ktoast.compose/-toast-content.html"),
+            }[artifact]
+            require(not any(token in name for name in names for token in (
+                "-k-toast-scope/", "-k-toast-config/", "-k-toast-lifecycle-scope/", "-k-toast-compose-scope/",
+                "-toast-engine/", "-android-toast-runtime/", "com.logan.ktoast.internal/")), "API 文档混入旧接口或内部调度实现")
         for suffix in pages:
             matches = [name for name in names if name.endswith(suffix)]
             require(len(matches) == 1 and b"<html" in archive.read(matches[0]).lower(),
@@ -149,7 +162,7 @@ def inspect_publication(aar, sources, publication, source_dir, javadoc, expected
         require(len(entries) == len(set(entries)), "源码包包含重复文件")
         actual_sources = {name: archive.read(name) for name in entries}
     require(actual_sources == expected_sources, "源码包缺失、过期或与当前源码不一致")
-    artifacts["javadoc"] = {"name": artifact + "-" + version + "-javadoc.jar", **inspect_api_docs(javadoc, artifact)}
+    artifacts["javadoc"] = {"name": artifact + "-" + version + "-javadoc.jar", **inspect_api_docs(javadoc, artifact, version)}
     return {"coordinate": component, "dependencies": sorted(dependencies),
             "publicationArtifacts": artifacts, "sourceFiles": len(expected_sources)}
 
@@ -159,6 +172,7 @@ def inspect(aar, publication, javap, sources, javadoc, expected_version=None, ar
     module_name = MODULES[artifact]
     source_dir = ROOT / module_name / "src/main/java"
     report.update(inspect_publication(aar, sources, publication, source_dir, javadoc, expected_version, artifact))
+    require(report["coordinate"]["version"].startswith("2."), "2.0 候选不允许使用旧版坐标")
     with ZipFile(aar) as archive:
         classes = archive.read("classes.jar")
         manifest = ET.fromstring(archive.read("AndroidManifest.xml"))
@@ -186,11 +200,11 @@ def inspect(aar, publication, javap, sources, javadoc, expected_version=None, ar
         jar.write_bytes(classes)
         if artifact == "ktoast":
             report.update(inspect_api(javap, jar))
-            metadata_classes = ("com.logan.ktoast.KToast", "com.logan.ktoast.KToastScope", "com.logan.ktoast.config.KToastConfig")
+            metadata_classes = ("com.logan.ktoast.KToast", "com.logan.ktoast.ToastScope", "com.logan.ktoast.ToastSpec", "com.logan.ktoast.LoadingHandle")
         else:
             report.update(inspect_module_api(javap, jar, source_dir, artifact))
-            metadata_classes = ("com.logan.ktoast.lifecycle.KToastLifecycleScope",) if artifact == "ktoast-lifecycle" else (
-                "com.logan.ktoast.compose.KToastComposeScope",)
+            metadata_classes = ("com.logan.ktoast.lifecycle.ToastScopes",) if artifact == "ktoast-lifecycle" else (
+                "com.logan.ktoast.compose.ComposeToastScope",)
 
         for name in metadata_classes:
             verbose = subprocess.run([javap, "-v", "-classpath", str(jar), name], check=True, capture_output=True, text=True).stdout
@@ -205,7 +219,7 @@ def main():
     parser.add_argument("--aar", type=Path, default=ROOT / "library-android/build/outputs/aar/library-android-release.aar")
     parser.add_argument("--publication", type=Path, default=ROOT / "library-android/build/publications/release")
     parser.add_argument("--sources", type=Path, default=ROOT / "library-android/build/intermediates/source_jar/release/release-sources.jar")
-    parser.add_argument("--javadoc", type=Path, default=ROOT / "library-android/build/libs/library-android-1.3.1-SNAPSHOT-javadoc.jar")
+    parser.add_argument("--javadoc", type=Path, default=ROOT / "library-android/build/libs/library-android-2.0.0-SNAPSHOT-javadoc.jar")
     parser.add_argument("--javap", default="javap")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()

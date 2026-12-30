@@ -1,7 +1,6 @@
 package com.logan.ktoastapp.app
 
 import android.content.Context
-import android.view.Gravity
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowInsets
@@ -11,19 +10,13 @@ import android.widget.EditText
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.test.ext.junit.rules.activityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
-import com.logan.ktoast.KToastScope
-import com.logan.ktoast.KToast
-import com.logan.ktoast.KToastScopeOptions
-import com.logan.ktoast.runtime.KToastCallbacks
-import com.logan.ktoast.runtime.KToastContentFactory
-import com.logan.ktoast.runtime.ToastHandle
+import com.logan.ktoast.*
 import com.logan.ktoastapp.MainActivity
 import org.junit.After
 import org.junit.Assert.*
@@ -41,12 +34,12 @@ import java.util.concurrent.atomic.AtomicReference
 class KToastPlatformTest {
     val rule = activityScenarioRule<MainActivity>()
     @get:Rule val rules = RuleChain.outerRule(rule).around(WindowFailureDiagnosticsRule())
-    private var scope: KToastScope? = null
+    private var scope: ToastScope? = null
 
     @After fun cleanup() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             scope?.close()
-            KToast.cancel()
+            KToast.cancelAll()
         }
     }
 
@@ -91,14 +84,9 @@ class KToastPlatformTest {
         }
         assertTrue("IME did not become visible: ${imeState.get()}", visible)
         rule.scenario.onActivity { host ->
-            scope = KToastScope.create(host, KToastScopeOptions(avoidIme = true))
-            scope!!.show("above IME", Toast.LENGTH_LONG) {
-                animationDuration = 0L
-                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                yOffset = 0
-                contentFactory = KToastContentFactory { context, message, _ ->
-                    TextView(context).apply { text = message }.also { content = it }
-                }
+            scope = ToastScope.create(host)
+            scope!!.showView("above IME", { animated = false; avoidIme = true }) { context ->
+                TextView(context).apply { text = "above IME" }.also { content = it }
             }
         }
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -124,14 +112,12 @@ class KToastPlatformTest {
         rule.scenario.onActivity { host ->
             val manager = host.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
             assertTrue(manager.getRecommendedTimeoutMillis(2000, AccessibilityManager.FLAG_CONTENT_TEXT) >= 5000)
-            scope = KToastScope.create(host)
-            handle = scope!!.show("recommended timeout", callbacks = KToastCallbacks(
-                onDismiss = { _, _ -> dismissed.countDown() }
-            )) { animationDuration = 0L }
+            scope = ToastScope.create(host)
+            handle = scope!!.show("recommended timeout") { animated = false }.onFinished { dismissed.countDown() }
         }
         assertFalse("Scope ignored recommended timeout", dismissed.await(2500L, TimeUnit.MILLISECONDS))
         rule.scenario.onActivity {
-            assertEquals(ToastHandle.State.SHOWING, handle.state)
+            assertEquals(ToastState.SHOWING, handle.state)
             assertTrue(handle.cancel())
             assertEquals(0L, dismissed.count)
         }
@@ -142,30 +128,21 @@ class KToastPlatformTest {
     fun extendedSystemToastRemainsCancelableUntilPlatformDismissal() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("accessibilityTimeoutFixture") == "true")
         val dismissed = CountDownLatch(1)
-        var fallbacks = 0
-        var terminals = 0
-        lateinit var handle: ToastHandle
+        val manager = InstrumentationRegistry.getInstrumentation().targetContext
+            .getSystemService(AccessibilityManager::class.java)
+        assertTrue(manager.getRecommendedTimeoutMillis(2000, AccessibilityManager.FLAG_CONTENT_TEXT) >= 5000)
+        // 2.0 只在无前台宿主时走系统端口。显式创建真实系统 Toast，在前台验证延长时长和取消。
+        lateinit var native: com.logan.ktoast.internal.SystemToast
+        val shown = CountDownLatch(1)
         rule.scenario.onActivity { host ->
-            val manager = host.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-            assertTrue(manager.getRecommendedTimeoutMillis(2000, AccessibilityManager.FLAG_CONTENT_TEXT) >= 5000)
-            // 用可控的窗口内容失败触发真实系统 Toast，避免依赖后台启动或通知权限。
-            handle = KToast.showHandle("extended system toast", callbacks = KToastCallbacks(
-                onFallbackToSystem = { fallbacks++ },
-                onDismiss = { _, _ -> terminals++; dismissed.countDown() }
-            )) {
-                contentFactory = KToastContentFactory { _, _, _ -> error("system toast fixture") }
-            }
-            assertEquals(1, fallbacks)
+            native = com.logan.ktoast.internal.AndroidSystemToast.create(host.application, toastSpec("extended system toast"))
+            assertTrue(native.displayMillis >= 5000)
+            native.show(shown::countDown, dismissed::countDown)
         }
-        assertFalse("System handle finished before the extended toast", dismissed.await(2500L, TimeUnit.MILLISECONDS))
-        rule.scenario.onActivity {
-            assertEquals(ToastHandle.State.SHOWING, handle.state)
-            assertTrue(handle.cancel())
-            assertFalse(handle.cancel())
-            assertEquals(ToastHandle.DismissReason.CANCELED, handle.dismissReason)
-            assertEquals(1, terminals)
-            assertEquals(0L, dismissed.count)
-        }
+        try {
+            assertTrue(shown.await(10, TimeUnit.SECONDS))
+            assertFalse(dismissed.await(2500, TimeUnit.MILLISECONDS))
+        } finally { rule.scenario.onActivity { native.release(true) } }
     }
 
     @Test
@@ -181,25 +158,14 @@ class KToastPlatformTest {
             // 只延长交互提示，确保普通文字时长不会掩盖控件标记缺失。
             assertEquals(2000, manager.getRecommendedTimeoutMillis(2000, AccessibilityManager.FLAG_CONTENT_TEXT))
             assertTrue(manager.getRecommendedTimeoutMillis(2000, AccessibilityManager.FLAG_CONTENT_CONTROLS) >= 5000)
-            scope = KToastScope.create(host)
-            handle = scope!!.show("custom action", callbacks = KToastCallbacks(
-                onDismiss = { _, _ -> dismissed.countDown() }
-            )) {
-                animationDuration = 0L
-                cancelOnTouch = false
-                contentFactory = KToastContentFactory { context, _, _ ->
-                    FrameLayout(context).apply {
-                        addView(Button(context).apply {
-                            text = "操作"
-                            setOnClickListener { clicks++ }
-                        }.also { button = it })
-                    }
-                }
-            }
+            scope = ToastScope.create(host)
+            handle = scope!!.showView("custom action", { animated = false; interactive = true }) { context ->
+                Button(context).apply { text = "操作"; setOnClickListener { clicks++ } }.also { button = it }
+            }.onFinished { dismissed.countDown() }
         }
         assertFalse("Custom button ignored interactive timeout", dismissed.await(2500L, TimeUnit.MILLISECONDS))
         rule.scenario.onActivity {
-            assertEquals(ToastHandle.State.SHOWING, handle.state)
+            assertEquals(ToastState.SHOWING, handle.state)
             assertTrue(button.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
             assertEquals(1, clicks)
             assertFalse(handle.isFinished)
@@ -218,18 +184,12 @@ class KToastPlatformTest {
             val manager = host.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
             assertEquals(2000, manager.getRecommendedTimeoutMillis(2000, AccessibilityManager.FLAG_CONTENT_TEXT))
             assertTrue(manager.getRecommendedTimeoutMillis(2000, AccessibilityManager.FLAG_CONTENT_CONTROLS) >= 5000)
-            scope = KToastScope.create(host)
-            handle = scope!!.show("plain custom", callbacks = KToastCallbacks(
-                onDismiss = { _, _ -> dismissed.countDown() }
-            )) {
-                animationDuration = 0L
-                cancelOnTouch = false
-                contentFactory = KToastContentFactory { context, message, _ ->
-                    TextView(context).apply { text = message }
-                }
-            }
+            scope = ToastScope.create(host)
+            handle = scope!!.showView("plain custom", { animated = false }) { context ->
+                TextView(context).apply { text = "plain custom" }
+            }.onFinished { dismissed.countDown() }
         }
         assertTrue("Plain text incorrectly used interactive timeout", dismissed.await(5L, TimeUnit.SECONDS))
-        assertEquals(ToastHandle.DismissReason.COMPLETED, handle.dismissReason)
+        assertEquals(ToastEndReason.COMPLETED, handle.result?.reason)
     }
 }

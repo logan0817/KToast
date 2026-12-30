@@ -119,7 +119,7 @@ def public_api(javap, classes, source_dir):
     return result
 
 
-def inspect_api(javap, classes, source_dir=ROOT / "library-android/src/main/java"):
+def inspect_legacy_api(javap, classes, source_dir=ROOT / "library-android/src/main/java"):
     legacy = json.loads(BASELINE.read_text(encoding="utf-8"))["classes"]
     previous = json.loads((ROOT / "docs/api/ktoast-1.1.0.json").read_text(encoding="utf-8"))["classes"]
     released = json.loads(RELEASE_BASELINE.read_text(encoding="utf-8"))["classes"]
@@ -142,15 +142,20 @@ def inspect_api(javap, classes, source_dir=ROOT / "library-android/src/main/java
 
 
 def inspect_module_api(javap, classes, source_dir, artifact):
-    """扩展也按冻结发布基线及本版精确增量检查，未知公开 API 一律拒绝。"""
-    baseline = ROOT / ("docs/api/" + artifact + "-1.2.0.json")
-    expected = json.loads(baseline.read_text(encoding="utf-8"))["classes"] if artifact == "ktoast-lifecycle" else {}
-    additions = json.loads((ROOT / ("docs/api/" + artifact + "-1.3.0-additions.json")).read_text(encoding="utf-8"))["classes"]
+    """2.0 允许破坏 1.x 兼容性，三个候选分别与已审阅的 2.0 基线精确比较。"""
+    path = ROOT / "docs/api" / (artifact + "-2.0.0.json")
+    baseline = json.loads(path.read_text(encoding="utf-8"))
+    if baseline["artifact"] != artifact or not baseline["classes"]:
+        raise ValueError("无效的 2.0 基线: " + artifact)
     actual = public_api(javap, classes, source_dir)
-    errors = compare_api(actual, expected, additions)
+    errors = compare_api(actual, baseline["classes"], {})
     if errors:
         raise ValueError(artifact + " 公开 JVM API 不匹配: " + json.dumps(errors, ensure_ascii=False))
-    return {"releasedPublicClasses": len(expected), "publicApi": actual}
+    return {"apiBaseline": path.name, "publicApi": actual}
+
+
+def inspect_api(javap, classes, source_dir=ROOT / "library-android/src/main/java"):
+    return inspect_module_api(javap, classes, source_dir, "ktoast")
 
 
 def main():
@@ -162,7 +167,7 @@ def main():
         report = inspect_api(args.javap, args.classes)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         raise SystemExit(str(error))
-    print(f"1.0.5/1.1.0/1.2.0 兼容及精确增量通过：{len(report['publicApi'])} 个公开类")
+    print(f"2.0 JVM 基线检查通过：{len(report['publicApi'])} 个公开类")
 
 
 if __name__ == "__main__":

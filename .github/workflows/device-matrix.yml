@@ -82,19 +82,19 @@ jobs:
           echo "ANDROID_HOME=$build_sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$build_sdk" >> "$GITHUB_ENV"
       - name: Build candidate, unit tests, Demo and library Lint and tool regressions
-        run: bash ./gradlew verifyReleaseCandidate :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug -PVERSION=1.3.1-SNAPSHOT --console=plain
+        run: bash ./gradlew verifyReleaseCandidate :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug -PVERSION=2.0.0-SNAPSHOT --console=plain
       - name: Verify signing and Central publishing configuration without release
         run: |
           python3 -B tools/verify_signing_configuration.py -- bash ./gradlew
           python3 -B tools/verify_central_publishing_configuration.py -- bash ./gradlew
           python3 -B tools/verify_central_service.py -- bash ./gradlew
       - name: Build independent core consumer Debug and R8 Release
-        run: bash ./tools/compatibility/android-consumer/gradlew -p tools/compatibility/android-consumer assembleDebug assembleRelease -PktoastVersion=1.3.1-SNAPSHOT --console=plain
+        run: bash ./tools/compatibility/android-consumer/gradlew -p tools/compatibility/android-consumer assembleDebug assembleRelease -PktoastVersion=2.0.0-SNAPSHOT --console=plain
       - name: Build independent lifecycle consumer Debug and R8 Release
-        run: bash ./tools/compatibility/lifecycle-consumer/gradlew -p tools/compatibility/lifecycle-consumer assembleDebug assembleRelease -PktoastVersion=1.3.1-SNAPSHOT --console=plain
+        run: bash ./tools/compatibility/lifecycle-consumer/gradlew -p tools/compatibility/lifecycle-consumer assembleDebug assembleRelease -PktoastVersion=2.0.0-SNAPSHOT --console=plain
       - name: Build independent Compose consumer Debug and R8 Release
-        run: bash ./tools/compatibility/compose-consumer/gradlew -p tools/compatibility/compose-consumer assembleDebug assembleRelease -PktoastVersion=1.3.1-SNAPSHOT --console=plain
-      - name: Verify frozen Java and Kotlin bytecode consumers
+        run: bash ./tools/compatibility/compose-consumer/gradlew -p tools/compatibility/compose-consumer assembleDebug assembleRelease -PktoastVersion=2.0.0-SNAPSHOT --console=plain
+      - name: Compile and run independent 2.0 Java and Kotlin consumers
         run: python3 -B tools/verify_binary_consumers.py --java-home "$JAVA_HOME" --sdk "$ANDROID_HOME" --gradle-home "$HOME/.gradle"
       - name: Prepare matrix input with current commit and artifact hashes
         run: python3 -B tools/run_device_matrix.py --prepare
@@ -153,9 +153,13 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
-          target: google_apis
-          profile: Nexus 6
+          # 仅专项使用 AOSP，常规 API 35 仍覆盖 Google APIs 镜像。
+          target: default
+          profile: pixel_5
           avd-name: ktoast-platform-fixtures
+          # 专项会额外重启两次系统框架，为 System UI 与桌面启动保留 CPU，减少软件图形合成负担。
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           disable-animations: false
           enable-hw-keyboard: false
           script: python3 -B tools/run_platform_fixtures.py --api 35 --serial emulator-5554
@@ -199,7 +203,10 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: ${{ matrix.arch }}
           target: ${{ matrix.target }}
-          profile: Nexus 6
+          # API 35 在高分辨率软件渲染下曾因桌面启动超时而无法取得焦点。
+          profile: ${{ matrix.api == 35 && 'pixel_5' || 'Nexus 6' }}
+          cores: ${{ matrix.api == 35 && 4 || 2 }}
+          emulator-options: ${{ matrix.api == 35 && '-no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim' || '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim' }}
           avd-name: ktoast-api-${{ matrix.api }}
           # 矩阵入口单独关闭系统转场，保留 Animator=1，验证真实回弹帧。
           disable-animations: false

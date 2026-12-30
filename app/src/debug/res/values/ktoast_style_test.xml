@@ -21,9 +21,6 @@
         <item name="kToastMinHeight">22dp</item>
         <item name="kToastBorderColor">#FFE082</item>
         <item name="kToastBorderWidth">2dp</item>
-        <item name="kToastGravity">top|start</item>
-        <item name="kToastXOffset">5dp</item>
-        <item name="kToastYOffset">9dp</item>
     </style>
     <style name="KToastTestThemeBrand" parent="">
         <item name="kToastTextColor">?android:attr/textColorPrimary</item>

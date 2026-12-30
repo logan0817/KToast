@@ -8,7 +8,7 @@ import org.gradle.plugins.signing.SigningExtension
 val apiDocsJar = tasks.register<Jar>("apiDocsJar") {
     dependsOn("dokkaHtml")
     archiveClassifier.set("javadoc")
-    from(layout.buildDirectory.dir("docs/api"))
+    from(layout.buildDirectory.dir("docs/api-v2"))
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
 }

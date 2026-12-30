@@ -2,25 +2,23 @@ package com.logan.ktoast.lifecycleconsumer;
 
 import android.app.Activity;
 import android.os.Bundle;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import android.util.Log;
 import android.widget.TextView;
-import android.widget.Toast;
-import com.logan.ktoast.KToast;
-import com.logan.ktoast.lifecycle.KToastLifecycleScope;
+import com.logan.ktoast.*;
+import com.logan.ktoast.lifecycle.ToastScopes;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import java.util.ArrayList;
-import com.logan.ktoast.config.KToastConfig;
-import com.logan.ktoast.config.KToastStyle;
-import com.logan.ktoast.config.KToastType;
-import com.logan.ktoast.runtime.ToastHandle;
 
 /** 独立验证生命周期扩展的 Java/Kotlin 调用与 R8 后的停止、恢复和延时取消行为。 */
 public final class ConsumerActivity extends Activity {
     private TextView status;
-    private KToastLifecycleScope scope;
+    private ToastScope scope;
     private final Owner owner = new Owner();
 
     private static final class Owner extends Lifecycle implements LifecycleOwner {
@@ -41,61 +39,58 @@ public final class ConsumerActivity extends Activity {
         setContentView(status);
     }
 
+    private <T> T onMain(Callable<T> task) throws Exception {
+        FutureTask<T> future = new FutureTask<>(task);
+        runOnUiThread(future);
+        return future.get(10, TimeUnit.SECONDS);
+    }
+
     @Override public void onResume() {
         super.onResume();
         if (verified) return;
         verified = true;
-        status.post(() -> {
+        status.post(() -> new Thread(() -> {
             try {
-                KToast.setDebugMode(true);
-                if (!KToast.INSTANCE.getDebugMode()) throw new AssertionError("Java debug setter did not enable debugging");
-                KToast.setDebugMode(false);
-                if (KToast.INSTANCE.getDebugMode()) throw new AssertionError("Java debug setter did not disable debugging");
-                KToast.show("legacy Java", Toast.LENGTH_SHORT);
-                KToast.cancel();
-                scope = KToastLifecycleScope.create(this, owner);
-                if (!scope.show("before start").isCanceled()) throw new AssertionError("Created owner accepted request");
-                if (!scope.showStyled("styled before start", new KToastStyle()).isCanceled()) {
-                    throw new AssertionError("Created owner accepted styled request");
-                }
-                owner.start();
-                KToastConfig config = new KToastConfig();
-                config.setAnimationDuration(0L);
-                ToastHandle handle = scope.show("scoped Java", config);
-                if (handle.getState() != ToastHandle.State.SHOWING || !handle.cancel()) {
-                    throw new AssertionError("Java scope presentation or cancellation failed");
-                }
-                KToastStyle brand = new KToastStyle(KToastType.ERROR, R.style.KToastConsumerBrand);
-                KToastConfig resolved = brand.resolve(this, config);
-                if (resolved.getBackgroundColor() != 0xFF203040 || resolved.getTextColor() != 0xFFFFFFFF
-                        || resolved.getPaddingHorizontal() != 19 || resolved.getAnimationDuration() != 0L
-                        || config.getPaddingHorizontal() != 24) {
-                    throw new AssertionError("Java lifecycle XML style snapshot failed");
-                }
-                ToastHandle styled = scope.showStyled("styled owner Java", brand, Toast.LENGTH_SHORT);
-                if (styled.getState() != ToastHandle.State.SHOWING || !styled.cancel()) {
-                    throw new AssertionError("Java lifecycle styled overload failed");
-                }
+                ToastSender sender = KToast::submit;
+                ToastHandle global = sender.submit(new ToastSpec.Builder("global").animated(false).build());
+                KotlinAssertionsKt.verifyWindow(global);
+                scope = onMain(() -> ToastScopes.create(this, owner));
+                if (KotlinAssertionsKt.finish(scope.show("stopped")) != ToastEndReason.OWNER_STOPPED)
+                    throw new AssertionError("inactive");
+                onMain(() -> { owner.start(); return null; });
+                StyleOptions style = new StyleOptions();
+                style.setStyleRes(R.style.KToastConsumerBrand);
+                ToastSpec brand = new ToastSpec.Builder("brand").style(style.build()).type(ToastType.INFO).build();
+                int padding = onMain(() -> ToastViews.create(this, brand).getPaddingLeft());
+                if (padding != Math.round(19 * getResources().getDisplayMetrics().density))
+                    throw new AssertionError("XML padding");
+                ToastHandle styled = scope.submit(brand);
+                KotlinAssertionsKt.verifyWindow(styled);
+                ToastHandle view = scope.showView("Java view", context -> {
+                    TextView label = new TextView(context);
+                    label.setText("Java");
+                    return label;
+                });
+                KotlinAssertionsKt.verifyWindow(view);
                 KotlinAssertionsKt.verifyKotlinConsumer(scope);
-                ToastHandle delayed = scope.showDelayed("old round", 60000L);
-                owner.stop();
-                if (!delayed.isCanceled()) throw new AssertionError("Stop retained delayed request");
-                owner.start();
-                if (scope.show("new round", config).getState() != ToastHandle.State.SHOWING) throw new AssertionError("Restart failed");
-                ToastHandle resumedStyled = scope.showStyled("styled new round", brand);
-                if (resumedStyled.getState() != ToastHandle.State.SHOWING || !resumedStyled.cancel()) {
-                    throw new AssertionError("Styled request did not use restarted owner");
-                }
+                ToastHandle delayed = scope.submit(new ToastSpec.Builder("old").delayMillis(60000).build());
+                onMain(() -> { owner.stop(); return null; });
+                if (KotlinAssertionsKt.finish(delayed) != ToastEndReason.OWNER_STOPPED) throw new AssertionError("stop");
+                onMain(() -> { owner.start(); return null; });
+                KotlinAssertionsKt.verifyWindow(scope.success("fresh"));
                 scope.close();
-                if (!scope.isClosed()) throw new AssertionError("Scope did not close");
-                status.setText("PASS: lifecycle Java/Kotlin, STARTED, stop/restart, delayed cancellation, styled semantics/XML");
-                Log.i("KToastConsumer", status.getText().toString());
+                if (!scope.isClosed() || KotlinAssertionsKt.finish(scope.info("late")) != ToastEndReason.SCOPE_CLOSED)
+                    throw new AssertionError("closed");
+                runOnUiThread(() -> {
+                    status.setText("PASS: Java/Kotlin, Startup, XML, View, queue, Loading, close");
+                    Log.i("KToastConsumer", status.getText().toString());
+                });
             } catch (Throwable error) {
-                status.setText("FAIL: " + error.getClass().getName());
+                runOnUiThread(() -> status.setText("FAIL: " + error.getClass().getName()));
                 Log.e("KToastConsumer", "Consumer verification failed", error);
                 throw new AssertionError("Consumer verification failed", error);
             }
-        });
+        }, "consumer-check").start());
     }
 
     @Override public void onDestroy() {

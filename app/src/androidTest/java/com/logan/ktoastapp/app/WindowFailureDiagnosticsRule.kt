@@ -15,6 +15,10 @@ import java.util.concurrent.TimeUnit
  */
 class WindowFailureDiagnosticsRule : TestWatcher() {
     override fun failed(error: Throwable, description: Description) {
+        capture(error, description)
+    }
+
+    internal fun capture(error: Throwable, description: Description) {
         if (InstrumentationRegistry.getArguments().getString("windowFailureDiagnostics") != "true") return
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         try {

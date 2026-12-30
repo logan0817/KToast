@@ -1,5 +1,7 @@
 # KToast
 
+> 当前源码正在准备 **2.0.0**，尚未发布到 Maven Central。从源码试用请看 [2.0 接入与迁移](docs/MIGRATION_2.md) 和 [Demo](app/src/main/java/com/logan/ktoastapp)。下文面向 Maven Central 上的 1.3.0，两个大版本需要分别编译。
+
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.logan0817/ktoast.svg)](https://central.sonatype.com/artifact/io.github.logan0817/ktoast)
 [![Android](https://img.shields.io/badge/Android-5.0%2B-green.svg)](https://developer.android.com/about/versions/android-5.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)

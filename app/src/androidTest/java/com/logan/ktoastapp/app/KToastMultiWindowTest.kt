@@ -3,18 +3,14 @@ package com.logan.ktoastapp.app
 import android.graphics.Rect
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
-import android.widget.FrameLayout
-import android.widget.Toast
 import androidx.test.ext.junit.rules.activityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
-import com.logan.ktoast.KToastScope
-import com.logan.ktoast.runtime.KToastContentFactory
-import com.logan.ktoast.runtime.ToastHandle
+import com.logan.ktoast.*
+import kotlin.time.Duration.Companion.seconds
 import com.logan.ktoastapp.MainActivity
 import org.junit.After
 import org.junit.Assert.*
@@ -26,7 +22,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class KToastMultiWindowTest {
     @get:Rule val rule = activityScenarioRule<MainActivity>()
-    private var scope: KToastScope? = null
+    private var scope: ToastScope? = null
     private var enteredFreeform = false
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
@@ -75,7 +71,13 @@ class KToastMultiWindowTest {
             rule.scenario.onActivity { host ->
                 val bounds = host.windowManager.currentWindowMetrics.bounds
                 val maximum = host.windowManager.maximumWindowMetrics.bounds
-                fixtureReady = host.isInMultiWindowMode && bounds.width() < maximum.width() && bounds.left > maximum.left
+                // 初始自由窗口也可能小于全屏。等显式 resize 及随后的 Activity 重建、布局完成。
+                // 系统会按最小窗口宽度扩展右边缘，不能用请求宽度判断是否完成。
+                val decor = host.window.decorView
+                fixtureReady = host.isInMultiWindowMode && bounds.width() < maximum.width() &&
+                    bounds.left > maximum.left && bounds.top == fixtureBounds.top &&
+                    bounds.height() == fixtureBounds.height() && decor.isAttachedToWindow &&
+                    decor.width == bounds.width() && decor.height == bounds.height()
             }
             if (!fixtureReady) SystemClock.sleep(16L)
         }
@@ -83,7 +85,16 @@ class KToastMultiWindowTest {
         lateinit var content: View
         lateinit var originalHost: MainActivity
         lateinit var originalBounds: Rect
-        lateinit var originalScope: KToastScope
+        lateinit var originalScope: ToastScope
+        fun show(page: ToastScope) = page.showView("freeform", {
+            duration = 30.seconds
+            position = ToastPosition.TOP
+            offsetYDp = -10000f
+            maxWidthRatio = 0.8f
+            animated = false
+        }) { context ->
+            View(context).apply { minimumWidth = 2000; minimumHeight = 2000 }.also { content = it }
+        }
         lateinit var handle: ToastHandle
         rule.scenario.onActivity { host ->
             originalHost = host
@@ -92,23 +103,14 @@ class KToastMultiWindowTest {
             val maximum = host.windowManager.maximumWindowMetrics.bounds
             assertTrue(originalBounds.width() < maximum.width())
             assertTrue(originalBounds.left > maximum.left)
-            originalScope = KToastScope.create(host).also { scope = it }
-            handle = originalScope.show("freeform", Toast.LENGTH_LONG) {
-                gravity = Gravity.TOP or Gravity.START
-                xOffset = Int.MIN_VALUE
-                yOffset = Int.MIN_VALUE
-                maxWidthRatio = 0.8f
-                animationDuration = 0L
-                contentFactory = KToastContentFactory { context, _, _ ->
-                    View(context).apply {
-                        // 用显式布局尺寸触发整体限制，避免 minimumWidth 被样式覆盖后测试失效。
-                        layoutParams = FrameLayout.LayoutParams(2_000, 2_000)
-                    }.also { content = it }
-                }
-            }
+            originalScope = ToastScope.create(host).also { scope = it }
+            handle = show(originalScope)
         }
-        instrumentation.waitForIdleSync()
-        rule.scenario.onActivity { assertInsideHost(it, content) }
+        awaitPanel(handle) { content }
+        rule.scenario.onActivity {
+            assertSame(originalHost, it)
+            assertInsideHost(it, content)
+        }
 
         shell("am task resize $taskId 60 200 1020 1600")
         val deadline = SystemClock.uptimeMillis() + 5_000L
@@ -124,28 +126,36 @@ class KToastMultiWindowTest {
             assertTrue(host.isInMultiWindowMode)
             if (host !== originalHost) {
                 assertTrue(originalScope.isClosed)
-                assertTrue(handle.isCanceled)
-                scope = KToastScope.create(host)
-                handle = scope!!.show("resized", Toast.LENGTH_LONG) {
-                    animationDuration = 0L
-                    gravity = Gravity.TOP or Gravity.START
-                    xOffset = Int.MIN_VALUE
-                    yOffset = Int.MIN_VALUE
-                    contentFactory = KToastContentFactory { context, _, _ ->
-                        View(context).apply { layoutParams = FrameLayout.LayoutParams(2_000, 2_000) }
-                            .also { content = it }
-                    }
-                }
+                assertTrue(handle.result?.reason in setOf(ToastEndReason.OWNER_STOPPED, ToastEndReason.OWNER_DESTROYED, ToastEndReason.HOST_UNAVAILABLE))
+                scope = ToastScope.create(host)
+                handle = show(checkNotNull(scope))
             } else {
                 assertFalse(originalScope.isClosed)
-                assertEquals(ToastHandle.State.SHOWING, handle.state)
+                assertEquals(ToastState.SHOWING, handle.state)
             }
         }
-        instrumentation.waitForIdleSync()
+        awaitPanel(handle) { content }
         rule.scenario.onActivity {
-            assertEquals(ToastHandle.State.SHOWING, handle.state)
+            assertEquals(ToastState.SHOWING, handle.state)
             assertInsideHost(it, content)
         }
+    }
+
+    private fun awaitPanel(handle: ToastHandle, content: () -> View) {
+        val deadline = SystemClock.uptimeMillis() + 5_000L
+        do {
+            var ready = false
+            instrumentation.runOnMainSync {
+                assertFalse("Panel ended before layout: " + handle.result?.reason, handle.isFinished)
+                if (handle.state == ToastState.SHOWING) {
+                    val root = content().rootView
+                    ready = root.isAttachedToWindow && root.isLaidOut && !root.isLayoutRequested
+                }
+            }
+            if (ready) return
+            SystemClock.sleep(16L)
+        } while (SystemClock.uptimeMillis() < deadline)
+        fail("Panel did not attach and finish layout: " + handle.state)
     }
 
     private fun assertInsideHost(host: MainActivity, content: View) {
@@ -157,8 +167,8 @@ class KToastMultiWindowTest {
         val location = IntArray(2)
         root.getLocationOnScreen(location)
         assertTrue(root.isAttachedToWindow)
-        assertTrue(root.width > 0 && root.width <= ((bounds.width() - safe.left - safe.right) * 0.8f).toInt())
-        assertEquals(bounds.left + safe.left, location[0])
+        assertTrue(root.width > 0 && root.width <= ((bounds.width() - safe.left - safe.right) * 0.8f + 0.5f).toInt())
+        assertEquals(bounds.left + safe.left + (bounds.width() - safe.left - safe.right - root.width) / 2, location[0])
         assertEquals(bounds.top + safe.top, location[1])
         assertTrue(location[0] + root.width <= bounds.right - safe.right)
         assertTrue(location[1] + root.height <= bounds.bottom - safe.bottom)
